@@ -11,3 +11,5 @@ transcripts/raw/
 coverage/
 playwright-report/
 test-results/
+.vercel
+.claude/

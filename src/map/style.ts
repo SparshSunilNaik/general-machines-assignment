@@ -34,13 +34,14 @@ export const BUILDING_COLOURS = {
   estimatedOpacity: 0.5,
 };
 
+/** Single source of truth for rule-band colours (the app legend and inputs import this). Muted so status colours stay loudest. */
 export const RULE_COLOURS: Record<EnvelopeRuleId, string> = {
-  road_setback: '#F59E0B',
-  height_plane_2to1: '#EF4444',
-  boundary_openings: '#8B5CF6',
-  bma_all_round_space: '#10B981',
-  highrise_6m: '#EC4899',
-  water_setback: '#06B6D4',
+  road_setback: '#d98c4a',
+  height_plane_2to1: '#c45a7a',
+  boundary_openings: '#7c8fc4',
+  bma_all_round_space: '#5aa39a',
+  highrise_6m: '#8a6cc4',
+  water_setback: '#4a95d9',
 };
 
 export const RULE_LABELS: Record<EnvelopeRuleId, string> = {
