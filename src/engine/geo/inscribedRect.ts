@@ -28,6 +28,8 @@ export interface RectSearchOptions {
   angleStepDeg?: number;
   coarseRes?: number;
   fineRes?: number;
+  /** Extra orientations to search (e.g. plot edge directions), in degrees. */
+  extraAnglesDeg?: number[];
   /** Optional tie-breaker added to area (keep it small, e.g. ≤ 1 m²). */
   bonus?: (r: InscribedRect) => number;
 }
@@ -161,7 +163,13 @@ export function inscribedRectCandidates(mp: MPoly, opt: RectSearchOptions): Insc
   const res = opt.coarseRes ?? 1;
   const out: InscribedRect[] = [];
   if (mpolyArea(mp) < opt.minSide * opt.minSide) return out;
-  for (let a = 0; a < 180 - 1e-9; a += step) {
+  const angles: number[] = [];
+  for (let a = 0; a < 180 - 1e-9; a += step) angles.push(a);
+  for (const x of opt.extraAnglesDeg ?? []) {
+    const a = ((x % 180) + 180) % 180;
+    if (!angles.some((y) => Math.abs(y - a) < 1e-6)) angles.push(a);
+  }
+  for (const a of angles) {
     const b = searchAngle(rotatedRings(mp, a), res, opt.minSide, opt.maxDepth);
     if (b) out.push(toRect(b, a));
   }
@@ -179,7 +187,7 @@ export function refineRect(mp: MPoly, cand: InscribedRect, opt: RectSearchOption
 
 export function verifyRect(mp: MPoly, r: InscribedRect): boolean {
   const outside = mpolyArea(difference([[r.corners]], mp));
-  return outside <= 1e-3;
+  return outside <= 1e-6;
 }
 
 export function largestInscribedRect(mp: MPoly, opt: RectSearchOptions): InscribedRect | null {

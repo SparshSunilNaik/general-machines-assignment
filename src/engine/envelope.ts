@@ -10,6 +10,7 @@ import type { MPoly, Pt } from './geo/types';
 import { areaClippedByHalfPlanes, dropSlivers, mpolyArea } from './geo/polygon';
 import { difference, intersection, union } from './geo/clip';
 import { edgeBands, lineStrip } from './geo/bands';
+import { subtractStripsFast } from './geo/fastclip';
 import type { PlotModel } from './plot';
 import {
   type CapsuleRuleId,
@@ -49,6 +50,8 @@ export interface EnvelopeStoreyModel extends StoreyHeight {
   /** Exact allowed area before sliver removal. */
   areaM2: number;
   removedByRuleM2: Partial<Record<EnvelopeRuleId, number>>;
+  /** 2:1 bands active at this storey (half-widths at its top + parapet). */
+  planeBands: { f: ResolvedFrontage; s: number }[];
 }
 
 export interface EnvelopeModel {
@@ -62,6 +65,13 @@ export interface EnvelopeModel {
   ruleLayers: { ruleId: EnvelopeRuleId; geometry: MPoly; areaM2: number }[];
   /** Per-edge capsule distances actually applied (for the checker / display). */
   distances: Map<CapsuleRuleId, number[]>;
+  /**
+   * Allowed ground region shrunk by DESIGN_INSET_M on every band (and the plot edge), so designs
+   * built inside it sit strictly inside the envelope rather than sharing its edges.
+   */
+  designBase: MPoly;
+  /** F ∩ allowed(storey i) for F ⊂ designBase, with the 2:1 cut also moved DESIGN_INSET_M inward. */
+  clipForDesign: (F: MPoly, i: number) => MPoly;
   /** Building-level heights the regime was evaluated at. */
   buildingHTopM: number;
   notes: string[];
@@ -95,9 +105,21 @@ function plotMP(plot: PlotModel): MPoly {
 }
 
 /** Exclusion strips (2:1) for a set of bands as polygons. */
+/** Designs keep this clearance inside every envelope boundary (robust containment, never shared edges). */
+export const DESIGN_INSET_M = 0.001;
+
 function stripPolys(plot: PlotModel, bands: { f: ResolvedFrontage; s: number }[]): MPoly {
   const ext = plot.perimeterM + 10;
   return bands.map(({ f, s }) => [lineStrip(f.edge.a, f.edge.b, s, ext)]);
+}
+
+/** mp − ⋃ strips, exact; convex fast path (no polyclip) when mp is a set of convex polygons. */
+function subtractBands(plot: PlotModel, mp: MPoly, bands: { f: ResolvedFrontage; s: number }[]): MPoly {
+  return subtractStripsFast(
+    mp,
+    bands.map((b) => [b.f.edge.a, [-b.f.edge.outward[0], -b.f.edge.outward[1]] as Pt, b.s] as [Pt, Pt, number]),
+    () => stripPolys(plot, bands).map((p) => p[0]!),
+  );
 }
 
 /** Exact area of plot ∩ ⋃ strips (single strip by half-plane clipping, several by polyclip). */
@@ -143,7 +165,6 @@ export function computeEnvelope(regime: Regime, inp: EnvelopeInputs, cache: Geom
 
   const dists = capsuleRuleDistances(plot, inp.frontages, state, enabledHere);
   const n = plot.edges.length;
-  const plotArea = plot.areaM2;
   const P = plotMP(plot);
 
   // per-rule ground bands (layers) and constant removed areas
@@ -181,8 +202,7 @@ export function computeEnvelope(regime: Regime, inp: EnvelopeInputs, cache: Geom
     if (bands.length === 0) allowed = base;
     else {
       const key = 'storey|' + keyOf(combined) + '|' + bands.map((b) => `${b.f.engineIndex}:${b.s.toFixed(9)}`).join(';');
-      const strips = stripPolys(plot, bands);
-      allowed = cache.get(key, () => difference(base, strips.length === 1 ? [strips[0]!] : union(...strips.map((p) => [p]))));
+      allowed = cache.get(key, () => subtractBands(plot, base, bands));
     }
     const area = mpolyArea(allowed);
     if (area < MIN_STOREY_AREA_M2) {
@@ -194,7 +214,7 @@ export function computeEnvelope(regime: Regime, inp: EnvelopeInputs, cache: Geom
     }
     const removed: Partial<Record<EnvelopeRuleId, number>> = { ...removedConst };
     if (on('height_plane_2to1')) removed.height_plane_2to1 = stripRemovedArea(plot, bands, cache);
-    storeys.push({ ...sh, geometry: dropSlivers(allowed), areaM2: area, removedByRuleM2: removed });
+    storeys.push({ ...sh, geometry: dropSlivers(allowed), areaM2: area, removedByRuleM2: removed, planeBands: bands });
   }
   if (!capReason)
     capReason =
@@ -215,8 +235,21 @@ export function computeEnvelope(regime: Regime, inp: EnvelopeInputs, cache: Geom
     distances: dists,
     buildingHTopM: hTop,
     notes,
+    designBase: [],
+    clipForDesign: () => [],
+  };
+  const inset = combined.map((x) => x + DESIGN_INSET_M);
+  env.designBase = feasible ? cache.get(`dbase|${keyOf(inset)}`, () => dropSlivers(difference(P, edgeBands(plot.ring, inset)))) : [];
+  env.clipForDesign = (F, i) => {
+    const st = storeys[i];
+    if (!st || F.length === 0) return [];
+    if (st.planeBands.length === 0) return F;
+    return subtractBands(
+      plot,
+      F,
+      st.planeBands.map((b) => ({ f: b.f, s: b.s + DESIGN_INSET_M })),
+    );
   };
   if (!feasible) env.infeasibleReason = `${regime === 'low_rise' ? 'Low-rise' : 'High-rise'} envelope: ${capReason}`;
-  void plotArea;
   return env;
 }
