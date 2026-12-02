@@ -1,0 +1,74 @@
+/* SiteMap styles — scoped with the gm- prefix. */
+.gm-map {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 320px;
+  background: #eeece7;
+  outline: none;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Thai', sans-serif;
+}
+
+.gm-map-error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #7f1d1d;
+  background: #fef2f2;
+  font-size: 14px;
+  line-height: 1.5;
+  z-index: 5;
+}
+
+/* Edge labels: small pills outside each edge; frontage edges in road orange, issues in red. */
+.gm-edge-label {
+  font: 600 11px/1 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
+  padding: 4px 7px;
+  border-radius: 999px;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  background: rgba(255, 255, 255, 0.92);
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.18);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.gm-edge-label:hover {
+  background: #fff;
+  border-color: rgba(15, 23, 42, 0.5);
+}
+.gm-edge-label:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+.gm-edge-label.is-frontage {
+  background: #f97316;
+  border-color: #c2410c;
+  color: #fff;
+}
+.gm-edge-label.is-issue {
+  background: #dc2626;
+  border-color: #991b1b;
+  color: #fff;
+}
+
+.gm-zone-label {
+  font: 700 12px/1 system-ui, -apple-system, 'Segoe UI', 'Noto Sans Thai', sans-serif;
+  padding: 3px 6px;
+  border-radius: 4px;
+  color: #fff;
+  background: color-mix(in srgb, var(--zone) 85%, black);
+  opacity: 0.9;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.gm-edge-label.is-short {
+  padding: 3px 5px;
+  font-size: 10px;
+  min-width: 18px;
+}
