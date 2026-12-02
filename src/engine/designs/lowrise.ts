@@ -8,8 +8,7 @@
  * half once the 6 m fire road is paved).
  */
 import type { MPoly, Pt } from '../geo/types';
-import { areaClippedByHalfPlanes, dropSlivers, mpolyArea, mpolyPerimeter } from '../geo/polygon';
-import { intersection } from '../geo/clip';
+import { areaClippedByHalfPlanes, mpolyArea, mpolyPerimeter } from '../geo/polygon';
 import type { EnvelopeModel } from '../envelope';
 import { EXTRA_LARGE_AREA_M2, HIGH_RISE_DISTANCE_M, MR33_FAR_CAP, TOL, openSpaceRates } from '../rules/buildingControl';
 import { TOWER_MIN_STOREY_SHARE } from '../rules/defaults';

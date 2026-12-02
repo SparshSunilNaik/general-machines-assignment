@@ -17,7 +17,7 @@ import type {
   ZoningResult,
 } from '../../contracts/engine';
 import type { MPoly, Pt } from '../geo/types';
-import { cross, dist, mpolyArea, pointInRing, pointSegDist, polyArea, ringPerimeter, segSegDist } from '../geo/polygon';
+import { cross, dist, mpolyArea, pointInRing, pointSegDist, ringPerimeter, segSegDist } from '../geo/polygon';
 import { union } from '../geo/clip';
 import type { PlotModel } from '../plot';
 import { type ResolvedFrontage, capsuleRuleDistances, combinedDistances, heightPlaneFrontages } from '../rulesApply';

@@ -10,7 +10,7 @@ import type { MPoly, Pt } from './geo/types';
 import { areaClippedByHalfPlanes, dropSlivers, mpolyArea } from './geo/polygon';
 import { difference, intersection, union } from './geo/clip';
 import { edgeBands, lineStrip } from './geo/bands';
-import { subtractStripsFast } from './geo/fastclip';
+import { erodeConvexSet, isConvexSet, subtractStripsFast } from './geo/fastclip';
 import type { PlotModel } from './plot';
 import {
   type CapsuleRuleId,
@@ -239,7 +239,14 @@ export function computeEnvelope(regime: Regime, inp: EnvelopeInputs, cache: Geom
     clipForDesign: () => [],
   };
   const inset = combined.map((x) => x + DESIGN_INSET_M);
-  env.designBase = feasible ? cache.get(`dbase|${keyOf(inset)}`, () => dropSlivers(difference(P, edgeBands(plot.ring, inset)))) : [];
+  // Convex base: eroding by DESIGN_INSET_M is exact as the intersection of inward-shifted edge
+  // half-planes (the base boundary is ≥ the required distance from the plot, so this keeps designs
+  // ≥ 1 mm inside every band). Otherwise rebuild it from the plot with inflated bands.
+  env.designBase = !feasible
+    ? []
+    : isConvexSet(base)
+      ? erodeConvexSet(base, DESIGN_INSET_M)
+      : cache.get(`dbase|${keyOf(inset)}`, () => dropSlivers(difference(P, edgeBands(plot.ring, inset))));
   env.clipForDesign = (F, i) => {
     const st = storeys[i];
     if (!st || F.length === 0) return [];
