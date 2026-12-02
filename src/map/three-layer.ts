@@ -15,13 +15,14 @@ import { MercatorCoordinate, type CustomLayerInterface, type CustomRenderMethodI
 import type { Design, Envelope, LngLat, MultiPolygonLngLat, StoreyUse } from '../contracts/engine';
 import { openRing } from './geometry';
 
+/** Single source of truth for design-use colours (the app legend and storey table import this). */
 export const USE_COLOURS: Record<StoreyUse, string> = {
-  residential: '#E9C46A',
-  hotel: '#E76F51',
-  office: '#5FA8D3',
-  lobby_amenity: '#B8A1D9',
-  parking: '#8D99AE',
-  plant: '#6B7280',
+  residential: '#C7A27A',
+  hotel: '#B5838D',
+  office: '#8FA5BF',
+  lobby_amenity: '#D9C46C',
+  parking: '#9C9A92',
+  plant: '#6F7A72',
 };
 
 export const ENVELOPE_COLOUR = '#3B82F6';

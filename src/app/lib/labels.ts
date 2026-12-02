@@ -1,3 +1,4 @@
+import { USE_COLOURS } from '../../map/three-layer';
 /**
  * Human-facing vocabulary. Wording follows docs/RESEARCH.md and docs/DECISIONS.md — keep it precise:
  * these strings are what a property developer reads to decide whether to trust a number.
@@ -175,10 +176,10 @@ export const GROUPS: { id: RuleDisplay['group']; label: string }[] = [
 
 /** Uses — colours are shared with the legend and the storey table. */
 export const USES: Record<StoreyUse, { label: string; colour: string }> = {
-  residential: { label: 'Residential', colour: '#C7A27A' },
-  hotel: { label: 'Hotel', colour: '#B98E6A' },
-  office: { label: 'Office', colour: '#8FA5BF' },
-  lobby_amenity: { label: 'Lobby / amenity', colour: '#D9C46C' },
-  parking: { label: 'Parking', colour: '#9C9A92' },
-  plant: { label: 'Plant', colour: '#6F7A72' },
+  residential: { label: 'Residential', colour: USE_COLOURS.residential },
+  hotel: { label: 'Hotel', colour: USE_COLOURS.hotel },
+  office: { label: 'Office', colour: USE_COLOURS.office },
+  lobby_amenity: { label: 'Lobby / amenity', colour: USE_COLOURS.lobby_amenity },
+  parking: { label: 'Parking', colour: USE_COLOURS.parking },
+  plant: { label: 'Plant', colour: USE_COLOURS.plant },
 };

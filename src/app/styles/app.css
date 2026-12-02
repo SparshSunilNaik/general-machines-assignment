@@ -1425,8 +1425,9 @@ details[open] > summary .chev,
   border: 1px solid rgba(0, 0, 0, 0.18);
 }
 .sw--envelope {
-  background: rgba(29, 92, 138, 0.22);
-  border-color: var(--accent);
+  /* matches ENVELOPE_COLOUR #3B82F6 / edge #1D4ED8 in src/map/three-layer.ts */
+  background: rgba(59, 130, 246, 0.22);
+  border-color: #1d4ed8;
 }
 .sw--plot {
   background: transparent;
@@ -1438,10 +1439,11 @@ details[open] > summary .chev,
   background: var(--accent);
 }
 .sw--measured {
-  background: #c9c4ba;
+  /* matches BUILDING_COLOURS.measured in src/map/style.ts */
+  background: #a8a29a;
 }
 .sw--estimated {
-  background: repeating-linear-gradient(45deg, #ddd8ce 0 2px, #f2efe9 2px 4px);
+  background: repeating-linear-gradient(45deg, #d9d4cb 0 2px, #f2efe9 2px 4px);
   border-style: dashed;
 }
 .legend-sep {
