@@ -496,7 +496,7 @@ export function mockResult(input: EngineInput): EngineResult {
       let nBase = 1;
       for (let it = 0; it < 6; it++) {
         const total = nAbove + nBase;
-        fp = Math.min(fp, (9_990 / total), farCapM2 / total);
+        fp = Math.min(fp, 9_900 / (total + (nAbove - 1) * balconyShare), farCapM2 / (total + (nAbove - 1) * balconyShare));
         const res = fp * (nAbove - 1);
         const req = parkingReq(fp * total, unitsFrom(res));
         const need = Math.ceil((req * stallM2) / fp);
@@ -543,7 +543,7 @@ export function mockResult(input: EngineInput): EngineResult {
         let nBase = 2;
         for (let it = 0; it < 8; it++) {
           // cap storeys so GFA ≤ FAR × land
-          while (nAbove > 2 && nAbove * tf + nBase * bf > farCapM2) nAbove--;
+          while (nAbove > 2 && nAbove * tf + (nAbove - 1) * tf * balconyShare + nBase * bf > farCapM2) nAbove--;
           const res = tf * (nAbove - 1);
           const req = parkingReq(nAbove * tf + nBase * bf, unitsFrom(res));
           const need = Math.max(1, Math.min(5, Math.ceil((req * stallM2) / bf)));
@@ -648,14 +648,7 @@ export function mockResult(input: EngineInput): EngineResult {
     add({
       id: 'use_permitted',
       title: input.buildingType === 'condominium' ? 'Use permitted in ย.10 (condominium)' : `Use permitted in ย.10 (${input.buildingType})`,
-      status:
-        input.buildingType === 'condominium'
-          ? 'CONDITIONAL'
-          : (input.buildingType === 'hotel' ? units > 80 : gfa > 10_000)
-            ? wMin >= 12
-              ? 'CONDITIONAL'
-              : 'CONDITIONAL'
-            : 'CONDITIONAL',
+      status: 'CONDITIONAL',
       required:
         input.buildingType === 'condominium'
           ? 'Condominium: no size or road-width condition in ย.10'

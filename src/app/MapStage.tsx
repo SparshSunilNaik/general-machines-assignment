@@ -103,7 +103,7 @@ export function MapStage() {
           </button>
         </div>
 
-        <div className="glass toolgroup" role="group" aria-label="Camera">
+        <div className="glass toolgroup toolgroup--camera" role="group" aria-label="Camera">
           <IconEye size={14} style={{ margin: '0 4px', color: 'var(--ink-3)' }} />
           {CAMERAS.map((c) => (
             <button key={c.id} type="button" className="toolbtn" title={c.title} aria-pressed={camera.mode === c.id} onClick={() => flyTo(c.id)}>

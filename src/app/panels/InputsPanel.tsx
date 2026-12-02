@@ -9,6 +9,8 @@ import { RULE_COLOURS } from '../lib/ruleColours';
 import { defaultDesignParams, deedAreaM2, useApp, type FrontageDraft } from '../store';
 import { WidthEditor } from './WidthEditor';
 
+const NO_ISSUES: never[] = [];
+
 export function InputsPanel() {
   return (
     <>
@@ -161,6 +163,9 @@ function ZoneSection() {
               <b>Outside the supported zone.</b> Full rules are implemented for ย.10 only; results here are not reliable.
             </Banner>
           )}
+          <span className="asof asof--block">
+            Rules as of <b>2 Dec 2026</b> — Bangkok Comprehensive Plan B.E. 2556
+          </span>
           <div className="field-hint">{zoning?.disclaimer}</div>
         </div>
       ) : (
@@ -176,7 +181,7 @@ function FrontageSection() {
   const ring = useApp((s) => s.ring);
   const frontages = useApp((s) => s.frontages);
   const toggle = useApp((s) => s.toggleFrontage);
-  const issues = useApp((s) => s.result?.issues ?? []);
+  const issues = useApp((s) => s.result?.issues) ?? NO_ISSUES;
   const enginePlot = useApp((s) => s.result?.plot ?? null);
   const local = useMemo(() => measureRing(ring), [ring]);
   const edges = enginePlot && ring && enginePlot.edges.length === ring.length ? enginePlot.edges : (local?.edges ?? []);
@@ -301,13 +306,10 @@ function ConnectorEditor({ f }: { f: FrontageDraft }) {
         <>
           <TextField label="Connector road" value={c.name} onChange={(name) => update(f.edgeIndex, { connector: { ...c, name } })} placeholder="e.g. ถนนสุขุมวิท" />
           <WidthEditor label="Connector ROW" draft={c.row} onChange={(row) => update(f.edgeIndex, { connector: { ...c, row } })} />
-          <div className="row-between">
-            <span className="field-label">Narrowest ROW on the way</span>
-            <button type="button" className="linkbtn" onClick={() => update(f.edgeIndex, { connector: { ...c, continuity: { ...f.row } } })}>
-              Same as frontage
-            </button>
-          </div>
-          <WidthEditor label="Continuity min ROW" draft={c.continuity} onChange={(continuity) => update(f.edgeIndex, { connector: { ...c, continuity } })} />
+          <WidthEditor label="Narrowest ROW en route" draft={c.continuity} onChange={(continuity) => update(f.edgeIndex, { connector: { ...c, continuity } })} />
+          <button type="button" className="linkbtn" style={{ alignSelf: 'flex-start' }} onClick={() => update(f.edgeIndex, { connector: { ...c, continuity: { ...f.row } } })}>
+            Copy frontage ROW to “narrowest en route”
+          </button>
         </>
       ) : (
         <span className="field-hint">Unknown — the high-rise access check will be unresolved.</span>
@@ -413,14 +415,25 @@ function RuleLayersSection() {
   const regime = useApp((s) => s.regime);
   const envelope = useApp((s) => s.result?.envelopes?.[s.regime] ?? null);
   const disabled = ENVELOPE_RULE_ORDER.filter((id) => !enabled[id]);
-  const areaOf = (id: EnvelopeRuleId) => envelope?.ruleLayers.find((l) => l.ruleId === id)?.areaM2;
+  // Ground band from ruleLayers; for height-dependent rules, the largest removal at any storey.
+  const effectOf = (id: EnvelopeRuleId): { m2: number; z: number | null } | null => {
+    if (!envelope) return null;
+    let best: { m2: number; z: number | null } | null = null;
+    const ground = envelope.ruleLayers.find((l) => l.ruleId === id)?.areaM2;
+    if (ground != null && ground > 0.5) best = { m2: ground, z: null };
+    for (const st of envelope.storeys) {
+      const v = st.removedByRuleM2[id];
+      if (v != null && v > 0.5 && (!best || v > best.m2 + 0.5)) best = { m2: v, z: st.zTopM };
+    }
+    return best;
+  };
 
   return (
-    <Section title="Envelope rules" aside={<span className="tnum">Ground-level band</span>} id="sec-rules">
+    <Section title="Envelope rules" aside="Show band on map" id="sec-rules">
       <div>
         {ENVELOPE_RULE_ORDER.map((id) => {
           const meta = ENVELOPE_RULES[id];
-          const a = areaOf(id);
+          const eff = effectOf(id);
           const applies = meta.regimes.includes(regime);
           return (
             <div key={id} className="rule-row" style={{ opacity: applies ? 1 : 0.55 }}>
@@ -435,7 +448,19 @@ function RuleLayersSection() {
                 <div className="rule-src">
                   <span className="thai">{meta.source}</span>
                   {' · '}
-                  {applies ? (a != null ? <span className="tnum">removes {area(a)}</span> : 'no effect here') : `not in ${regime === 'low_rise' ? 'low-rise' : 'high-rise'}`}
+                  {applies ? (
+                    eff ? (
+                      <span className="tnum">
+                        removes {eff.z == null ? '' : 'up to '}
+                        {area(eff.m2)}
+                        {eff.z == null ? '' : ` (at ${dist(eff.z)})`}
+                      </span>
+                    ) : (
+                      'no effect on this plot'
+                    )
+                  ) : (
+                    `not in ${regime === 'low_rise' ? 'low-rise' : 'high-rise'}`
+                  )}
                 </div>
               </div>
               <Switch checked={!!ruleLayers[id]} onChange={(on) => setLayer(id, on)} label={`Show ${meta.label} band on map`} hideLabel />

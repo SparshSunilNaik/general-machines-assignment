@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import type { CheckResult, CheckStatus, Design } from '../../contracts/engine';
 import { Citations } from '../components/CitationView';
 import { IconChevron } from '../components/icons';
-import { ConfidenceBadge, SourceTag, StatusChip, StatusDot } from '../components/ui';
+import { ConfidenceBadge, SourceTag, StatusChip } from '../components/ui';
 import { CHECK_GROUP_ORDER, groupOfCheck } from '../lib/checkGroups';
 import { area, dist, far, num0 } from '../lib/format';
 import { BUILDING_TYPES, REGIME, STATUS, USES } from '../lib/labels';
@@ -21,7 +21,10 @@ export function verdictWhy(d: Design): string {
       .slice(0, 2)
       .map((c) => c.title.toLowerCase())
       .join(' and ') + (cs.length > 2 ? ` and ${cs.length - 2} more` : '');
-  if (d.verdict === 'FAIL' && fails.length) return `Fails ${names(fails)}${fails[0]?.reasons[0] ? ` — ${fails[0].reasons[0]}` : '.'}`;
+  if (d.verdict === 'FAIL' && fails.length) {
+    const f = fails[0]!;
+    return `Fails ${names(fails)}: provides ${f.provided || '—'} against ${f.required || 'the requirement'}.`;
+  }
   if (d.verdict === 'UNRESOLVED' && unres.length)
     return `Cannot yet decide ${names(unres)}. ${unres[0]?.reasons[0] ?? 'More precise inputs are needed.'}`;
   if (d.verdict === 'CONDITIONAL')
@@ -194,7 +197,6 @@ function CheckRow({ c }: { c: CheckResult }) {
   return (
     <li className="check">
       <button type="button" className="check-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
-        <StatusDot status={c.status} />
         <span style={{ minWidth: 0 }}>
           <span className="check-title">{c.title}</span>
           <div className="check-rp">
