@@ -52,7 +52,9 @@ function PlotSection() {
         <div className="stats">
           <div className="stat">
             <div className="stat-label">Drawn area</div>
-            <div className="stat-value">{area(drawn)}</div>
+            <div className="stat-value" data-testid="plot-area">
+              {area(drawn)}
+            </div>
             <div className="stat-sub">{rnw(drawn)}</div>
           </div>
           <div className="stat">
@@ -236,6 +238,7 @@ function compass(bearing: number): string {
 }
 
 function FrontageEditor({ f, lengthM }: { f: FrontageDraft; lengthM: number | null }) {
+  const firstEdge = useApp((s) => s.frontages[0]?.edgeIndex);
   const update = useApp((s) => s.updateFrontage);
   const toggle = useApp((s) => s.toggleFrontage);
   const set = (patch: Partial<FrontageDraft>) => update(f.edgeIndex, patch);
@@ -266,7 +269,7 @@ function FrontageEditor({ f, lengthM }: { f: FrontageDraft; lengthM: number | nu
           />
           <SourceTag source={f.isPublicSource} />
         </div>
-        <WidthEditor label="ROW width" draft={f.row} onChange={(row) => set({ row })} />
+        <WidthEditor label="ROW width" draft={f.row} onChange={(row) => set({ row })} testIdPrefix={f.edgeIndex === firstEdge ? 'row' : undefined} />
         <ConnectorEditor f={f} />
       </div>
     </div>
@@ -295,6 +298,7 @@ function ConnectorEditor({ f }: { f: FrontageDraft }) {
                 ? {
                     name: '',
                     row: { mode: 'single', value: null, min: null, max: null, source: 'official_list' },
+                    continuitySameAsFrontage: true,
                     continuity: { ...f.row },
                   }
                 : null,
@@ -306,10 +310,22 @@ function ConnectorEditor({ f }: { f: FrontageDraft }) {
         <>
           <TextField label="Connector road" value={c.name} onChange={(name) => update(f.edgeIndex, { connector: { ...c, name } })} placeholder="e.g. ถนนสุขุมวิท" />
           <WidthEditor label="Connector ROW" draft={c.row} onChange={(row) => update(f.edgeIndex, { connector: { ...c, row } })} />
-          <WidthEditor label="Narrowest ROW en route" draft={c.continuity} onChange={(continuity) => update(f.edgeIndex, { connector: { ...c, continuity } })} />
-          <button type="button" className="linkbtn" style={{ alignSelf: 'flex-start' }} onClick={() => update(f.edgeIndex, { connector: { ...c, continuity: { ...f.row } } })}>
-            Copy frontage ROW to “narrowest en route”
-          </button>
+          <div className="row-between">
+            <span className="field-label">
+              Narrowest ROW en route
+              <InfoTip label="About continuity" align="start">
+                The narrowest right-of-way along the frontage road between this plot and the connector. Usually the frontage road itself.
+              </InfoTip>
+            </span>
+          </div>
+          <Switch
+            checked={c.continuitySameAsFrontage}
+            onChange={(on) => update(f.edgeIndex, { connector: { ...c, continuitySameAsFrontage: on, continuity: on ? c.continuity : { ...f.row } } })}
+            label="Same as the frontage ROW"
+          />
+          {!c.continuitySameAsFrontage && (
+            <WidthEditor label="Narrowest ROW" draft={c.continuity} onChange={(continuity) => update(f.edgeIndex, { connector: { ...c, continuity } })} />
+          )}
         </>
       ) : (
         <span className="field-hint">Unknown — the high-rise access check will be unresolved.</span>
@@ -325,21 +341,34 @@ function TypeSection() {
   const setT = useApp((s) => s.setBuildingType);
   return (
     <Section title="Building type" id="sec-type">
-      <Segmented
-        label="Building type"
-        className="type-seg seg--lg"
-        value={t}
-        onChange={setT}
-        options={BUILDING_TYPES.map((b) => ({
-          id: b.id,
-          label: (
-            <>
-              <span>{b.label}</span>
-              <span className="thai">{b.thai}</span>
-            </>
-          ),
-        }))}
-      />
+      <div className="seg seg--lg type-seg" role="radiogroup" aria-label="Building type" data-testid="building-type">
+        {BUILDING_TYPES.map((b) => (
+          <button
+            key={b.id}
+            type="button"
+            role="radio"
+            aria-checked={t === b.id}
+            aria-label={b.label}
+            className="seg-btn"
+            tabIndex={t === b.id ? 0 : -1}
+            onClick={() => setT(b.id)}
+            onKeyDown={(e) => {
+              const i = BUILDING_TYPES.findIndex((x) => x.id === t);
+              const d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+              if (!d) return;
+              e.preventDefault();
+              const next = BUILDING_TYPES[(i + d + BUILDING_TYPES.length) % BUILDING_TYPES.length]!;
+              setT(next.id);
+              (e.currentTarget.parentElement?.querySelector(`[aria-label="${next.label}"]`) as HTMLElement | null)?.focus();
+            }}
+          >
+            <span>{b.label}</span>
+            <span className="thai" aria-hidden>
+              {b.thai}
+            </span>
+          </button>
+        ))}
+      </div>
     </Section>
   );
 }
@@ -469,13 +498,10 @@ function RuleLayersSection() {
         })}
       </div>
 
-      <details className="whatif disclosure" style={{ marginTop: 12 }} open={disabled.length > 0 || undefined}>
-        <summary>
+      <div className="whatif" style={{ marginTop: 12 }} role="group" aria-label="What-if: disable a rule">
+        <div className="whatif-head">
           <IconAlert size={14} /> What-if: disable a rule
-          <span style={{ marginLeft: 'auto' }}>
-            <IconChevron size={12} />
-          </span>
-        </summary>
+        </div>
         <div className="whatif-body">
           <span className="field-hint">
             Turning a rule off shows what it costs. Results become illustrative only and can never PASS.
@@ -483,7 +509,7 @@ function RuleLayersSection() {
           {ENVELOPE_RULE_ORDER.map((id) => (
             <div key={id} className="row-between">
               <span style={{ fontSize: 'var(--fs-sm)' }}>{ENVELOPE_RULES[id].label}</span>
-              <Switch danger checked={enabled[id]} onChange={(on) => setEnabled(id, on)} label={`${ENVELOPE_RULES[id].label} applied`} hideLabel />
+              <Switch danger testId={`rule-toggle-${id}`} checked={enabled[id]} onChange={(on) => setEnabled(id, on)} label={`${ENVELOPE_RULES[id].label} applied`} hideLabel />
             </div>
           ))}
           {disabled.length > 0 && (
@@ -492,7 +518,7 @@ function RuleLayersSection() {
             </button>
           )}
         </div>
-      </details>
+      </div>
     </Section>
   );
 }

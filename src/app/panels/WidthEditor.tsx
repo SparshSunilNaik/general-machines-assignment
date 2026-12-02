@@ -12,7 +12,8 @@ const PLAN_CLASSES: { label: string; min: number; max: number }[] = [
   { label: '≥ 30 m', min: 30, max: 30 },
 ];
 
-export function WidthEditor({ label, draft, onChange }: { label: string; draft: WidthDraft; onChange: (d: WidthDraft) => void }) {
+export function WidthEditor({ label, draft, onChange, testIdPrefix }: { label: string; draft: WidthDraft; onChange: (d: WidthDraft) => void; testIdPrefix?: string }) {
+  const tid = (s: string) => (testIdPrefix ? `${testIdPrefix}-${s}` : undefined);
   const src = ROW_SOURCES.find((s) => s.id === draft.source) ?? ROW_SOURCES[0]!;
   const { interval: iv, known } = widthToInterval(draft);
   const set = (patch: Partial<WidthDraft>) => onChange({ ...draft, ...patch });
@@ -37,21 +38,22 @@ export function WidthEditor({ label, draft, onChange }: { label: string; draft: 
           value={draft.mode}
           onChange={(mode) => set({ mode, ...(mode === 'range' && draft.min == null && draft.value != null ? { min: draft.value, max: draft.value } : {}) })}
           options={[
-            { id: 'single', label: 'Value' },
+            { id: 'single', label: 'Single' },
             { id: 'range', label: 'Range' },
           ]}
           className="seg--sm"
         />
       </div>
       {draft.mode === 'single' ? (
-        <NumberField label={`${label} (metres)`} hideLabel value={draft.value} onChange={(value) => set({ value })} unit="m" step={0.5} placeholder="e.g. 11.0" max={200} />
+        <NumberField testId={tid('width')} label={`${label} (metres)`} hideLabel value={draft.value} onChange={(value) => set({ value })} unit="m" step={0.5} placeholder="e.g. 11.0" max={200} />
       ) : (
         <div className="grid-2">
-          <NumberField label="Minimum" value={draft.min} onChange={(min) => set({ min })} unit="m" step={0.5} max={200} />
-          <NumberField label="Maximum" value={draft.max} onChange={(max) => set({ max })} unit="m" step={0.5} max={200} />
+           <NumberField testId={tid('min')} label="Minimum" value={draft.min} onChange={(min) => set({ min })} unit="m" step={0.5} max={200} />
+           <NumberField testId={tid('max')} label="Maximum" value={draft.max} onChange={(max) => set({ max })} unit="m" step={0.5} max={200} />
         </div>
       )}
       <SelectField<InputSource>
+        testId={tid('source')}
         label={
           <>
             Source

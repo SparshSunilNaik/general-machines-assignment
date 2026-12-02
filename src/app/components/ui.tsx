@@ -20,10 +20,10 @@ export function StatusIcon({ status, size = 12 }: { status: CheckStatus; size?: 
   }
 }
 
-export function StatusChip({ status, large = false }: { status: CheckStatus; large?: boolean }) {
+export function StatusChip({ status, large = false, testId }: { status: CheckStatus; large?: boolean; testId?: string }) {
   const meta = STATUS[status];
   return (
-    <span className={`chip tone-${meta.tone}${large ? ' chip--lg' : ''}`} title={meta.blurb}>
+    <span className={`chip tone-${meta.tone}${large ? ' chip--lg' : ''}`} title={meta.blurb} data-testid={testId} data-status={status}>
       <StatusIcon status={status} size={large ? 14 : 11} />
       {meta.label}
     </span>
@@ -126,16 +126,18 @@ export function Switch({
   label,
   danger = false,
   hideLabel = false,
+  testId,
 }: {
   checked: boolean;
   onChange: (v: boolean) => void;
   label: ReactNode;
   danger?: boolean;
   hideLabel?: boolean;
+  testId?: string;
 }) {
   return (
     <label className={`switch${danger ? ' switch--danger' : ''}`}>
-      <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" data-testid={testId} checked={checked} onChange={(e) => onChange(e.target.checked)} />
       <span className="switch-track" aria-hidden />
       <span className={hideLabel ? 'sr-only' : 'switch-label'}>{label}</span>
     </label>
@@ -158,7 +160,9 @@ export function NumberField({
   placeholder,
   hint,
   invalid,
+  testId,
 }: {
+  testId?: string;
   value: number | null;
   onChange: (v: number | null) => void;
   unit?: string;
@@ -187,6 +191,7 @@ export function NumberField({
       <div className="input-wrap" data-invalid={bad || undefined}>
         <input
           id={id}
+          data-testid={testId}
           inputMode="decimal"
           type="text"
           autoComplete="off"
@@ -229,7 +234,9 @@ export function SelectField<T extends string>({
   onChange,
   label,
   hint,
+  testId,
 }: {
+  testId?: string;
   value: T;
   options: { id: T; label: string }[];
   onChange: (v: T) => void;
@@ -243,7 +250,7 @@ export function SelectField<T extends string>({
         {label}
       </label>
       <div className="input-wrap">
-        <select id={id} value={value} onChange={(e) => onChange(e.target.value as T)}>
+        <select id={id} data-testid={testId} value={value} onChange={(e) => onChange(e.target.value as T)}>
           {options.map((o) => (
             <option key={o.id} value={o.id}>
               {o.label}
@@ -270,9 +277,9 @@ export function TextField({ value, onChange, label, placeholder }: { value: stri
   );
 }
 
-export function Banner({ tone, icon, children }: { tone: 'warn' | 'error' | 'info' | 'unres'; icon?: ReactNode; children: ReactNode }) {
+export function Banner({ tone, icon, children, testId }: { tone: 'warn' | 'error' | 'info' | 'unres'; icon?: ReactNode; children: ReactNode; testId?: string }) {
   return (
-    <div className={`banner banner--${tone}`} role={tone === 'error' ? 'alert' : 'status'}>
+    <div className={`banner banner--${tone}`} role={tone === 'error' ? 'alert' : 'status'} data-testid={testId}>
       {icon ?? (tone === 'info' ? <IconInfo /> : <IconAlert />)}
       <div>{children}</div>
     </div>

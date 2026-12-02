@@ -34,6 +34,8 @@ export interface WidthDraft {
 export interface ConnectorDraft {
   name: string;
   row: WidthDraft;
+  /** When true the narrowest ROW en route is the frontage road's own ROW (the route runs along it). */
+  continuitySameAsFrontage: boolean;
   continuity: WidthDraft;
 }
 
@@ -81,13 +83,14 @@ function draftToFrontage(f: FrontageDraft): FrontageInput {
     connector: f.connector
       ? (() => {
           const c = widthToInterval(f.connector.row);
-          const k = widthToInterval(f.connector.continuity);
+          const contDraft = f.connector.continuitySameAsFrontage ? f.row : f.connector.continuity;
+          const k = widthToInterval(contDraft);
           return {
             name: f.connector.name,
             rowWidthM: c.interval,
             source: c.known ? f.connector.row.source : 'default',
             continuousMinRowM: k.interval,
-            continuousSource: k.known ? f.connector.continuity.source : 'default',
+            continuousSource: k.known ? contDraft.source : 'default',
           };
         })()
       : null,
@@ -107,6 +110,7 @@ export function demoFrontageDraft(): FrontageDraft {
       ? {
           name: f.connector.name,
           row: { mode: 'range', value: 31, min: f.connector.rowWidthM.min, max: f.connector.rowWidthM.max, source: f.connector.source },
+          continuitySameAsFrontage: true,
           continuity: { mode: 'single', value: 11, min: 9.5, max: 12.5, source: f.connector.continuousSource },
         }
       : null,
