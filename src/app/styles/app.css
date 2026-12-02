@@ -1708,6 +1708,9 @@ details[open] > summary .chev,
   line-height: 1.35;
 }
 .check-rp {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   margin-top: 2px;
   font-size: var(--fs-sm);
   color: var(--ink-3);
@@ -2022,6 +2025,11 @@ details[open] > summary .chev,
 }
 .toolgroup--camera {
   margin-left: auto;
+}
+@media (max-width: 899.98px) {
+  .map-toolbar .toolgroup--camera {
+    margin-left: 0;
+  }
 }
 
 .legend-grid {

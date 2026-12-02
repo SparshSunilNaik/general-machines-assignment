@@ -210,9 +210,8 @@ function CheckRow({ c }: { c: CheckResult }) {
       <button type="button" className="check-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
         <span style={{ minWidth: 0 }}>
           <span className="check-title">{c.title}</span>
-          <div className="check-rp">
+          <div className="check-rp" title={c.required ? `Provided: ${c.provided}\nRequired: ${c.required}` : c.provided}>
             {c.provided}
-            {c.required ? <span className="muted"> · req. {c.required}</span> : null}
           </div>
         </span>
         <span className={`chip tone-${STATUS[c.status].tone}`} style={{ marginTop: 1 }}>
