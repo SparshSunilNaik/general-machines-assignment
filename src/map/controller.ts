@@ -161,6 +161,8 @@ export class SiteMapController {
       return;
     }
     this.map = map;
+    // Test/debug hook (always on): the e2e suite projects plot vertices to pixels through it.
+    (window as unknown as { __map?: MLMap }).__map = map;
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-right');
     this.legend = new Legend(this.container);
@@ -217,6 +219,8 @@ export class SiteMapController {
       /* already stopped */
     }
     this.legend?.destroy();
+    const w = window as unknown as { __map?: MLMap };
+    if (this.map && w.__map === this.map) delete w.__map;
     this.map?.remove();
     this.map = null;
   }
