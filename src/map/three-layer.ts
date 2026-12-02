@@ -207,7 +207,7 @@ export class MassingLayer implements CustomLayerInterface {
     const m = this.mats;
     m.envFill.opacity = ghost ? 0.06 : 0.16;
     m.envCap.opacity = ghost ? 0.03 : 0.06;
-    m.envEdge.opacity = ghost ? 0.35 : 0.75;
+    m.envEdge.opacity = ghost ? 0.16 : 0.75;
   }
 
   /** Heavy rebuilds are coalesced to one per animation frame. */
