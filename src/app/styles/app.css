@@ -1379,7 +1379,7 @@ details[open] > summary .chev,
   right: var(--s-3);
   bottom: var(--s-3);
   z-index: 5;
-  width: 220px;
+  width: 236px;
   padding: 10px 12px;
   font-size: var(--fs-sm);
 }
@@ -1387,6 +1387,7 @@ details[open] > summary .chev,
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   font-size: var(--fs-micro);
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -1997,4 +1998,17 @@ details[open] > summary .chev,
 }
 .toolgroup--camera {
   margin-left: auto;
+}
+
+.legend-grid {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px 8px;
+}
+.sw--basement {
+  background: transparent;
+  border: 1.5px dashed var(--ink-2);
+}
+.legend[open] > summary .chev {
+  transform: rotate(90deg);
 }

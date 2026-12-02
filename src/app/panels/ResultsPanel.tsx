@@ -82,7 +82,7 @@ function GlobalBanners({ r }: { r: EngineResult }) {
         </Banner>
       )}
       {errors.map((i, k) => (
-        <Banner key={`e${k}`} tone="error">
+        <Banner key={`e${k}`} tone="error" testId="validation-error">
           <b>{i.message}</b>
           {i.at?.edge != null && (
             <>

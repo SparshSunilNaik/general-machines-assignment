@@ -1,8 +1,9 @@
-import { useCallback, useMemo, type ReactNode } from 'react';
+import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import SiteMap from '../map';
-import { IconCube, IconEye, IconGlobe, IconLayers, IconTarget, IconZone, IconBuilding, IconX } from './components/icons';
+import { IconChevron, IconCube, IconEye, IconGlobe, IconLayers, IconTarget, IconZone, IconBuilding, IconX } from './components/icons';
 import { ms } from './lib/format';
-import { USES } from './lib/labels';
+import { ENVELOPE_RULES, ENVELOPE_RULE_ORDER, USES } from './lib/labels';
+import { RULE_COLOURS } from './lib/ruleColours';
 import { useApp, type CameraMode } from './store';
 
 const CAMERAS: { id: CameraMode; label: string; title: string }[] = [
@@ -193,7 +194,7 @@ function StatusPill() {
     text = mode === 'connecting' ? 'Starting engine…' : 'Ready';
   }
   return (
-    <div className="glass map-status" role="status" aria-live="polite">
+    <div className="glass map-status" role="status" aria-live="polite" data-testid="compute-ms" data-ms={status === 'idle' && lastMs != null ? lastMs.toFixed(1) : undefined}>
       <span className={dot} aria-hidden />
       {text}
     </div>
@@ -201,12 +202,15 @@ function StatusPill() {
 }
 
 function Legend() {
-  const type = useApp((s) => s.buildingType);
-  const mainUse = type === 'condominium' ? 'residential' : type;
+  const ruleLayers = useApp((s) => s.ruleLayers);
+  const layers = useApp((s) => s.layers);
+  const visibleRules = ENVELOPE_RULE_ORDER.filter((id) => ruleLayers[id]);
+  // Collapsed by default on short or narrow viewports so it never hides the plot.
+  const [open] = useState(() => typeof window === 'undefined' || (window.innerHeight >= 760 && window.innerWidth >= 900));
   return (
-    <details className="glass legend disclosure" open>
+    <details className="glass legend disclosure" open={open}>
       <summary>
-        Legend <span aria-hidden>▾</span>
+        Legend <IconChevron size={11} />
       </summary>
       <ul>
         <li>
@@ -215,22 +219,42 @@ function Legend() {
         <li>
           <span className="sw sw--frontage" /> Road frontage edge
         </li>
-        <li>
-          <span className="sw sw--envelope" /> Allowed envelope
-        </li>
-        <li className="legend-sep" aria-hidden />
-        {(['lobby_amenity', mainUse, 'parking'] as const).map((u) => (
-          <li key={u}>
-            <span className="sw" style={{ background: USES[u].colour }} /> {USES[u].label}
+        {layers.envelope && (
+          <li>
+            <span className="sw sw--envelope" /> Allowed envelope
+          </li>
+        )}
+        {visibleRules.map((id) => (
+          <li key={id}>
+            <span className="sw" style={{ background: RULE_COLOURS[id], opacity: 0.75 }} /> {ENVELOPE_RULES[id].label} band
           </li>
         ))}
-        <li className="legend-sep" aria-hidden />
-        <li>
-          <span className="sw sw--measured" /> Context: measured height
-        </li>
-        <li>
-          <span className="sw sw--estimated" /> Context: estimated height
-        </li>
+        {layers.design && (
+          <>
+            <li className="legend-sep" aria-hidden />
+            <li className="legend-grid">
+              {(['residential', 'hotel', 'office', 'lobby_amenity', 'parking', 'plant'] as const).map((u) => (
+                <span key={u} className="row" style={{ gap: 6 }}>
+                  <span className="sw" style={{ background: USES[u].colour }} /> {USES[u].label}
+                </span>
+              ))}
+            </li>
+            <li>
+              <span className="sw sw--basement" /> Basement outline
+            </li>
+          </>
+        )}
+        {layers.context && (
+          <>
+            <li className="legend-sep" aria-hidden />
+            <li>
+              <span className="sw sw--measured" /> Context: measured height
+            </li>
+            <li>
+              <span className="sw sw--estimated" /> Context: estimated height
+            </li>
+          </>
+        )}
       </ul>
     </details>
   );

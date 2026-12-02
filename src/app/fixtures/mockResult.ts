@@ -468,16 +468,17 @@ export function mockResult(input: EngineInput): EngineResult {
   };
 
   const makeStorey = (index: number, poly: P[], use: StoreyUse, zB: number, zT: number): DesignStorey => {
-    const gross = Math.abs(signedArea(poly));
+    const slab = Math.abs(signedArea(poly));
     const res = use === 'residential' || use === 'hotel';
+    const balcony = res ? slab * balconyShare : 0;
     return {
       index,
       zBottomM: zB,
       zTopM: zT,
       use,
       geometry: toLL(poly),
-      grossM2: gross,
-      balconyM2: res ? gross * balconyShare : 0,
+      grossM2: slab + balcony, // contract: grossM2 includes balconyM2
+      balconyM2: balcony,
       countsTowardFar: true,
     };
   };
@@ -620,15 +621,15 @@ export function mockResult(input: EngineInput): EngineResult {
   }
 
   function finishDesign(id: string, name: string, summary: string, regime: Regime, storeys: DesignStorey[]): Design {
-    const gfa = storeys.reduce((s, x) => s + x.grossM2 + x.balconyM2, 0);
+    const gfa = storeys.filter((x) => x.countsTowardFar).reduce((s, x) => s + x.grossM2, 0);
     const above = storeys.filter((s) => s.index >= 0);
     const below = storeys.filter((s) => s.index < 0);
     const topSt = above[above.length - 1]!;
     const hClass = topSt.zTopM;
     const hTop = hClass + parapet;
     const ground = above[0]!;
-    const footprint = ground.grossM2;
-    const resGross = storeys.filter((s) => s.use === 'residential' || s.use === 'hotel').reduce((a, s) => a + s.grossM2, 0);
+    const footprint = ground.grossM2 - ground.balconyM2;
+    const resGross = storeys.filter((s) => s.use === 'residential' || s.use === 'hotel').reduce((a, s) => a + s.grossM2 - s.balconyM2, 0);
     const units = unitsFrom(resGross);
     const parkingProvided = Math.floor(below.reduce((a, s) => a + s.grossM2, 0) / stallM2);
     const parkingRequired = parkingReq(gfa, units);
@@ -694,7 +695,7 @@ export function mockResult(input: EngineInput): EngineResult {
     });
 
     add({
-      id: 'osr_open_space',
+      id: 'open_space',
       title: 'Open space (OSR and building control)',
       status: status({ metWorst: openSpace >= osReq, metBest: openSpace >= osReq, conf: 'VERIFIED_PRIMARY', inputs: [landSrc] }),
       required: `max(4 % × GFA = ${f0(0.04 * gfa)}, ${Math.round(openSpaceRate * 100)} % × land = ${f0(openSpaceRate * land)}) = ${f0(osReq)} m²`,
@@ -706,7 +707,7 @@ export function mockResult(input: EngineInput): EngineResult {
     });
 
     add({
-      id: 'permeable_area',
+      id: 'permeable',
       title: 'Permeable planted area',
       status: status({ metWorst: permeable >= permReq - 0.5, metBest: permeable >= permReq - 0.5, conf: 'VERIFIED_PRIMARY', inputs: ['default'] }),
       required: `≥ 50 % of open space = ${f0(permReq)} m²`,
@@ -738,7 +739,7 @@ export function mockResult(input: EngineInput): EngineResult {
       const metBest = !!front && front.isPublic && frontLen >= 12 && wMax >= need && (front.connector?.continuousMinRowM.max ?? 0) >= need;
       const metWorst = !!front && front.isPublic && frontLen >= 12 && wMin >= need && (front.connector?.continuousMinRowM.min ?? 0) >= need;
       add({
-        id: 'highrise_access_frontage',
+        id: 'highrise_access',
         title: 'High-rise access route',
         status: status({ metWorst, metBest, decidable: !!front?.connector || !front, conf: 'VERIFIED_PRIMARY', inputs: [rowSrc, front?.connector?.continuousSource ?? 'default'] }),
         required: `≥ 12.00 m frontage on a public road with ROW ≥ ${f2(need)} m, continuous to another ≥ ${f2(need)} m public road`,
@@ -758,7 +759,7 @@ export function mockResult(input: EngineInput): EngineResult {
         citations: [C.access!],
       });
       add({
-        id: 'fire_road_6m',
+        id: 'fire_road',
         title: '6 m fire road around the building',
         status: 'UNRESOLVED',
         required: 'Paved, uncovered road ≥ 6.00 m wide around the building',
@@ -770,7 +771,7 @@ export function mockResult(input: EngineInput): EngineResult {
       });
     } else {
       add({
-        id: 'highrise_access_frontage',
+        id: 'highrise_access',
         title: 'High-rise access route',
         status: 'NOT_APPLICABLE',
         required: 'Applies at H ≥ 23 m or GFA ≥ 10,000 m²',
@@ -783,7 +784,7 @@ export function mockResult(input: EngineInput): EngineResult {
     }
 
     add({
-      id: 'parking_count',
+      id: 'parking',
       title: 'Parking spaces',
       status: status({ metWorst: parkingProvided >= parkingRequired, metBest: parkingProvided >= parkingRequired, conf: 'VERIFIED_PRIMARY', inputs: ['default'] }),
       required: `${f0(parkingRequired)} spaces (max of 1 per 120 m² and per-use rate)`,
@@ -796,7 +797,7 @@ export function mockResult(input: EngineInput): EngineResult {
 
     const eiaTriggered = input.buildingType === 'office' ? hClass >= 23 || gfa >= 10_000 : units >= 80 || gfa * eff >= 4_000;
     add({
-      id: 'eia_trigger',
+      id: 'eia',
       title: 'Environmental impact assessment',
       status: eiaTriggered ? 'CONDITIONAL' : 'NOT_APPLICABLE',
       required: input.buildingType === 'office' ? '≥ 23 m or ≥ 10,000 m² → EIA' : `≥ 80 ${typeLabel} or ≥ 4,000 m² usable → EIA`,
@@ -807,6 +808,29 @@ export function mockResult(input: EngineInput): EngineResult {
       citations: [C.eia!],
     });
 
+    add({
+      id: 'highrise_classification',
+      title: 'High-rise / extra-large classification',
+      status: 'PASS',
+      required: 'High-rise at H ≥ 23.00 m (to roof deck); extra-large at GFA ≥ 10,000 m²',
+      provided: `H ${f2(hClass)} m, GFA ${f0(gfa)} m² → ${isHighRise ? 'high-rise rules apply' : 'outside the high-rise rules'}`,
+      reasons: [],
+      ruleConfidence: 'VERIFIED_PRIMARY',
+      inputsUsed: [],
+      citations: [C.hr6m!],
+    });
+    if (rulesDisabled.length)
+      add({
+        id: 'rules_disabled',
+        title: 'All envelope rules applied',
+        status: 'UNRESOLVED',
+        required: 'Every envelope rule on',
+        provided: `${rulesDisabled.length} disabled (what-if)`,
+        reasons: ['A rule was switched off: this design is illustrative only and cannot pass.'],
+        ruleConfidence: 'VERIFIED_PRIMARY',
+        inputsUsed: [],
+        citations: [],
+      });
     const verdict = verdictOf(checks);
     return {
       id,

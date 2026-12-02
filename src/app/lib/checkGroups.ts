@@ -3,6 +3,17 @@ import type { CheckResult, RuleDisplay } from '../../contracts/engine';
 export type CheckGroup = RuleDisplay['group'] | 'other';
 
 const BY_ID: Record<string, CheckGroup> = {
+  // canonical engine ids (coordinator, 3 Dec)
+  open_space: 'capacity',
+  permeable: 'environment',
+  highrise_classification: 'envelope',
+  highrise_access: 'access',
+  fire_road: 'access',
+  parking: 'parking',
+  eia: 'environment',
+  deed_area: 'capacity',
+  rules_disabled: 'other',
+  // spec/rules-spec.ts names
   use_permitted: 'zoning',
   zone_split_review: 'zoning',
   area_ordinances: 'zoning',

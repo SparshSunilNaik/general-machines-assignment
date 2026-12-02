@@ -52,7 +52,9 @@ export function VerdictHeader({ d }: { d: Design }) {
         <div className="stats stats--3 verdict-kpis">
           <div className="stat">
             <div className="stat-label">GFA</div>
-            <div className="stat-value">{area(m.gfaM2)}</div>
+            <div className="stat-value" data-testid="gfa-total">
+              {area(m.gfaM2)}
+            </div>
             <div className="stat-sub">
               FAR {far(m.farAchieved)} / {far(m.farLimit)}
             </div>
@@ -101,6 +103,9 @@ export function DesignCards({ designs }: { designs: Design[] }) {
           <div role="listitem" key={d.id}>
             <button
               type="button"
+              data-testid="design-card"
+              data-design-id={d.id}
+              data-status={d.verdict}
               className="dcard"
               aria-pressed={d.id === selected}
               data-feasible={d.feasible}
@@ -112,7 +117,13 @@ export function DesignCards({ designs }: { designs: Design[] }) {
                   <div className="dcard-regime">{REGIME[d.regime].label}</div>
                   <div className="dcard-name">{d.name}</div>
                 </div>
-                {d.feasible ? <StatusChip status={d.verdict} /> : <span className="chip tone-na">Not feasible</span>}
+                {d.feasible ? (
+                  <StatusChip status={d.verdict} testId="verdict-chip" />
+                ) : (
+                  <span className="chip tone-na" data-testid="verdict-chip" data-status={d.verdict}>
+                    Not feasible
+                  </span>
+                )}
               </div>
               <p className="dcard-summary">{d.feasible ? d.summary : (d.infeasibleReason ?? d.summary)}</p>
               {d.feasible && (
@@ -195,7 +206,7 @@ function CheckRow({ c }: { c: CheckResult }) {
   const bodyId = `check-${c.id}`;
   const notPass = c.status !== 'PASS' && c.status !== 'NOT_APPLICABLE';
   return (
-    <li className="check">
+    <li className="check" data-testid="check-row" data-check-id={c.id} data-status={c.status}>
       <button type="button" className="check-btn" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((o) => !o)}>
         <span style={{ minWidth: 0 }}>
           <span className="check-title">{c.title}</span>
@@ -249,17 +260,15 @@ function CheckRow({ c }: { c: CheckResult }) {
 const levelLabel = (i: number) => (i < 0 ? `B${-i}` : i === 0 ? 'G' : String(i));
 
 export function FloorAreaTable({ d }: { d: Design }) {
+  // Contract clarification (coordinator, 3 Dec): grossM2 already INCLUDES balconyM2.
+  // GFA = Σ grossM2 over storeys that count toward FAR.
   const rows = [...d.storeys].sort((a, b) => b.index - a.index);
-  const sumGross = d.storeys.filter((s) => s.countsTowardFar).reduce((a, s) => a + s.grossM2, 0);
-  const sumBal = d.storeys.filter((s) => s.countsTowardFar).reduce((a, s) => a + s.balconyM2, 0);
-  const gfa = d.metrics.gfaM2;
-  // The contract leaves open whether grossM2 already includes balconies; detect which reading matches GFA.
-  const tol = Math.max(1, gfa * 1e-4);
-  const inclBalcony = Math.abs(sumGross + sumBal - gfa) <= tol;
-  const grossOnly = !inclBalcony && Math.abs(sumGross - gfa) <= tol;
-  const counted = (s: (typeof rows)[number]) => (s.countsTowardFar ? s.grossM2 + (grossOnly ? 0 : s.balconyM2) : 0);
+  const counted = (s: (typeof rows)[number]) => (s.countsTowardFar ? s.grossM2 : 0);
+  const sumGross = rows.reduce((a, s) => a + s.grossM2, 0);
+  const sumBal = rows.reduce((a, s) => a + s.balconyM2, 0);
   const total = rows.reduce((a, s) => a + counted(s), 0);
-  const ok = Math.abs(total - gfa) <= tol;
+  const gfa = d.metrics.gfaM2;
+  const ok = Math.abs(total - gfa) <= Math.max(0.5, gfa * 1e-6);
   return (
     <div className="ftable-wrap">
       <div className="ftable-scroll">
@@ -270,14 +279,13 @@ export function FloorAreaTable({ d }: { d: Design }) {
               <th scope="col">Level</th>
               <th scope="col">Use</th>
               <th scope="col">Gross m²</th>
-              <th scope="col">Balcony m²</th>
-              <th scope="col">FAR</th>
-              <th scope="col">Counted m²</th>
+              <th scope="col" title="Included in gross">of which balcony</th>
+              <th scope="col">In FAR</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((s) => (
-              <tr key={s.index} data-basement={s.index < 0 || undefined}>
+              <tr key={s.index} data-basement={s.index < 0 || undefined} data-excluded={!s.countsTowardFar || undefined}>
                 <td>{levelLabel(s.index)}</td>
                 <td>
                   <span className="use-dot" style={{ background: USES[s.use].colour }} aria-hidden />
@@ -286,17 +294,15 @@ export function FloorAreaTable({ d }: { d: Design }) {
                 <td>{num0(s.grossM2)}</td>
                 <td>{s.balconyM2 ? num0(s.balconyM2) : '—'}</td>
                 <td>{s.countsTowardFar ? 'Yes' : 'No'}</td>
-                <td>{num0(counted(s))}</td>
               </tr>
             ))}
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={2}>Total ({rows.length} storeys)</td>
-              <td>{num0(sumGross)}</td>
+              <td colSpan={2}>Counted toward FAR</td>
+              <td data-testid="floor-total">{num0(total)}</td>
               <td>{num0(sumBal)}</td>
               <td />
-              <td>{num0(total)}</td>
             </tr>
           </tfoot>
         </table>
@@ -304,12 +310,12 @@ export function FloorAreaTable({ d }: { d: Design }) {
       <div className="sum-check" data-ok={ok}>
         {ok ? (
           <>
-            ✓ Floor areas add up: Σ counted = <b className="tnum">{area(total)}</b> = reported GFA
-            {grossOnly ? ' (balconies inside gross)' : ' (gross + balconies)'}
+            ✓ Floor areas add up: Σ {rows.filter((r) => r.countsTowardFar).length} storeys = <b className="tnum">{area(total)}</b> = GFA
+            {sumGross !== total ? ` (${area(sumGross - total)} excluded)` : ''}
           </>
         ) : (
           <>
-            ✕ Σ counted {area(total)} ≠ reported GFA {area(gfa)} — difference {area(Math.abs(total - gfa))}
+            ✕ Σ storeys {area(total)} ≠ reported GFA {area(gfa)} — difference {area(Math.abs(total - gfa))}
           </>
         )}
       </div>

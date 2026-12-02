@@ -9,6 +9,23 @@ import { InputsPanel } from './panels/InputsPanel';
 import { ResultsPanel } from './panels/ResultsPanel';
 import { buildEngineInput, useApp } from './store';
 
+/**
+ * Cheap, always-on hooks for the e2e/perf harness (tests/e2e/support.ts):
+ *   window.__app.getState() → { input, result, inputSeq, resultSeq }   (resultSeq = inputSeq that produced `result`)
+ *   window.__perf.computeMs  → worker round-trip times (ms), most recent last
+ */
+const perf = { computeMs: [] as number[] };
+function installTestHooks() {
+  const w = window as unknown as Record<string, unknown>;
+  w.__perf = perf;
+  w.__app = {
+    getState: () => {
+      const s = useApp.getState();
+      return { input: buildEngineInput(s), result: s.result, inputSeq: s.inputVersion, resultSeq: s.resultForVersion };
+    },
+  };
+}
+
 /** Wires the store to the engine worker: every input change submits (coalesced) analysis. */
 function useEngine() {
   const clientRef = useRef<EngineClient | null>(null);
@@ -16,11 +33,16 @@ function useEngine() {
     const st = useApp.getState;
     const client = new EngineClient({
       onComputing: () => st().engineComputing(),
-      onResult: (r, t, mode, tag) => st().engineResult(r, t, mode, tag),
+      onResult: (r, t, mode, tag) => {
+        perf.computeMs.push(t);
+        if (perf.computeMs.length > 500) perf.computeMs.splice(0, perf.computeMs.length - 500);
+        st().engineResult(r, t, mode, tag);
+      },
       onError: (msg, mode) => st().engineError(msg, mode),
       onMode: (m) => st().setEngineMode(m),
     });
     clientRef.current = client;
+    installTestHooks();
     const submit = () => {
       const s = st();
       const input = buildEngineInput(s);
