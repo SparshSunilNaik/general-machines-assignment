@@ -67,47 +67,8 @@
   white-space: nowrap;
 }
 
-.gm-legend {
-  position: absolute;
-  left: 10px;
-  bottom: 30px;
-  z-index: 2;
-  padding: 8px 10px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.92);
-  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.2);
-  font-size: 11px;
-  line-height: 1.2;
-  color: #1f2937;
-  pointer-events: none;
-  max-width: 220px;
-}
-.gm-legend-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 2px 0;
-}
-.gm-sw {
-  flex: none;
-  width: 14px;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--c);
-}
-.gm-sw-envelope {
-  background: color-mix(in srgb, var(--c) 22%, transparent);
-  border: 1.5px solid var(--c);
-}
-.gm-sw-faint {
-  opacity: 0.55;
-  border: 1px dashed #9ca3af;
-}
-.gm-sw-hatch {
-  background: repeating-linear-gradient(45deg, var(--c) 0 2px, color-mix(in srgb, var(--c) 18%, transparent) 2px 5px);
-}
-.gm-sw-dashed,
-.gm-sw-dash {
-  background: transparent;
-  border: 1.5px dashed var(--c);
+.gm-edge-label.is-short {
+  padding: 3px 5px;
+  font-size: 10px;
+  min-width: 18px;
 }

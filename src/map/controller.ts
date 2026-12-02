@@ -4,6 +4,7 @@
  * what changed.
  */
 import {
+  LngLat as MLLngLat,
   Map as MapLibreMap,
   Marker,
   NavigationControl,
@@ -50,13 +51,14 @@ import {
   STYLE_TIMEOUT_MS,
 } from './style';
 import { MassingLayer } from './three-layer';
-import { Legend } from './legend';
 // MapLibre 6 locates its worker next to its own module; bundlers move that module, so point at it explicitly.
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 
 setWorkerUrl(maplibreWorkerUrl);
 
 const DEMO_CENTER: LngLat = [100.5654, 13.7325];
+/** Edges shorter than this get a number-only label. */
+const SHORT_EDGE_M = 8;
 const RULE_IDS: EnvelopeRuleId[] = [
   'road_setback',
   'height_plane_2to1',
@@ -85,7 +87,6 @@ export class SiteMapController {
   private map: MLMap | null = null;
   private draw: TerraDraw | null = null;
   private readonly massing = new MassingLayer();
-  private legend: Legend | null = null;
   private destroyed = false;
   private ready = false;
   private usingFallbackStyle = false;
@@ -165,7 +166,7 @@ export class SiteMapController {
     (window as unknown as { __map?: MLMap }).__map = map;
     map.addControl(new NavigationControl({ visualizePitch: true }), 'top-right');
     map.addControl(new ScaleControl({ unit: 'metric' }), 'bottom-right');
-    this.legend = new Legend(this.container);
+    map.on('move', () => this.placeEdgeLabels());
 
     // If the style itself fails to load (e.g. glyph/sprite/tiles down), keep going: our layers are independent.
     let loaded = false;
@@ -218,7 +219,6 @@ export class SiteMapController {
     } catch {
       /* already stopped */
     }
-    this.legend?.destroy();
     const w = window as unknown as { __map?: MLMap };
     if (this.map && w.__map === this.map) delete w.__map;
     this.map?.remove();
@@ -678,14 +678,6 @@ export class SiteMapController {
     } else if (!prev) {
       this.lastCameraPreset = p.cameraPreset.id;
     }
-
-    this.legend?.update({
-      showContext: p.showContext,
-      showEnvelope: p.showEnvelope && !!p.envelope,
-      design: p.showDesign ? p.design : null,
-      rules: RULE_IDS.filter((r) => p.visibleRuleLayers[r] && p.envelope?.ruleLayers.some((l) => l.ruleId === r && l.geometry.length)),
-      showZoning: p.showZoning,
-    });
   }
 
   private refreshEdges() {
@@ -711,7 +703,8 @@ export class SiteMapController {
         : EMPTY_FC,
     );
 
-    // DOM labels (crisp, Thai-safe, need no glyph server, keyboard-focusable buttons)
+    // DOM labels (crisp, Thai-safe, need no glyph server, keyboard-focusable buttons). Displayed 1-based
+    // ("Edge 4" = edgeIndex 3); onEdgeClick still receives the 0-based index.
     while (this.edgeMarkers.length > this.edges.length) this.edgeMarkers.pop()!.remove();
     this.edges.forEach((e, i) => {
       let m = this.edgeMarkers[i];
@@ -723,18 +716,46 @@ export class SiteMapController {
           ev.stopPropagation();
           this.props.onEdgeClick(Number(el.dataset.index));
         });
-        m = new Marker({ element: el, anchor: 'center' }).setLngLat(e.labelAt).addTo(map);
+        m = new Marker({ element: el, anchor: 'center' }).setLngLat(e.midpoint).addTo(map);
         this.edgeMarkers[i] = m;
-      } else m.setLngLat(e.labelAt);
+      } else m.setLngLat(e.midpoint);
       const el = m.getElement() as HTMLButtonElement;
       el.dataset.index = String(e.index);
       const isF = frontage.has(e.index);
       const isI = issues.has(e.index);
+      const short = e.lengthM < SHORT_EDGE_M;
       el.classList.toggle('is-frontage', isF);
       el.classList.toggle('is-issue', isI);
-      el.textContent = `${e.index} · ${e.lengthM.toFixed(1)} m`;
-      el.title = `Edge ${e.index}, ${e.lengthM.toFixed(2)} m${isF ? ' — road frontage' : ''}${isI ? ' — has an issue' : ''}. Click to ${isF ? 'unmark' : 'mark'} as frontage.`;
+      el.classList.toggle('is-short', short);
+      // Short edges get a number-only chip so neighbouring labels don't collide.
+      el.textContent = short ? `${e.index + 1}` : `Edge ${e.index + 1} · ${e.lengthM.toFixed(1)} m`;
+      el.title = `Edge ${e.index + 1}, ${e.lengthM.toFixed(2)} m${isF ? ' — road frontage' : ''}${isI ? ' — has an issue' : ''}. Click to ${isF ? 'unmark' : 'mark'} as frontage.`;
+      el.setAttribute('aria-label', el.title);
       el.setAttribute('aria-pressed', String(isF));
+    });
+    this.placeEdgeLabels();
+  }
+
+  /** Push each label outward from its edge in screen space (never on the frontage line), whatever the bearing/pitch. */
+  private placeEdgeLabels() {
+    const map = this.map;
+    if (!map || !this.edgeMarkers.length) return;
+    this.edges.forEach((e, i) => {
+      const m = this.edgeMarkers[i];
+      if (!m) return;
+      const a = map.project(e.midpoint);
+      const b = map.project(e.labelAt);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const len = Math.hypot(dx, dy) || 1;
+      const el = m.getElement();
+      const halfW = (el.offsetWidth || 60) / 2;
+      const halfH = (el.offsetHeight || 20) / 2;
+      const ux = dx / len;
+      const uy = dy / len;
+      // gap + the chip's half-extent along the outward direction, so its box clears the line
+      const d = 6 + Math.abs(ux) * halfW + Math.abs(uy) * halfH;
+      m.setOffset([ux * d, uy * d]);
     });
   }
 
@@ -831,11 +852,23 @@ export class SiteMapController {
         else map.flyTo({ center: DEMO_CENTER, zoom: 17, pitch: 0, bearing: 0, duration: 1200 });
         break;
       case 'street_level': {
-        if (!fe) break;
-        // Stand in the road ~22 m out from the frontage midpoint, looking at the plot.
+        if (!fe || !ring) break;
+        // Stand in the road at eye level, ~40 m along it from the frontage midpoint and a few metres off the
+        // plot line, looking back at the plot: the facade plane and any stepping read in perspective.
         const az = (fe.outwardAzimuth * Math.PI) / 180;
-        const target = offsetLngLat(fe.midpoint, Math.sin(az) * -12, Math.cos(az) * -12);
-        map.flyTo({ center: target, zoom: 18.6, pitch: 76, bearing, duration: 1600, essential: true });
+        const out = [Math.sin(az), Math.cos(az)] as const; // east, north
+        const along = [out[1], -out[0]] as const; // along the edge
+        // Eye on the far side of the soi, past the frontage's end; aim just inside the frontage so the sight
+        // line stays in the road corridor (side neighbours would otherwise block it).
+        const alongM = fe.lengthM / 2 + 28;
+        const from = offsetLngLat(fe.midpoint, out[0] * 8 + along[0] * alongM, out[1] * 8 + along[1] * alongM);
+        const to = offsetLngLat(fe.midpoint, -out[0] * 6, -out[1] * 6);
+        // Place the eye exactly (camera position + look direction), rather than deriving it from a clamped pitch.
+        const dE = (to[0] - from[0]) * Math.cos((to[1] * Math.PI) / 180);
+        const dN = to[1] - from[1];
+        const lookBearing = (Math.atan2(dE, dN) * 180) / Math.PI;
+        const cam = map.calculateCameraOptionsFromCameraLngLatAltRotation(new MLLngLat(from[0], from[1]), 2.5, lookBearing, 85);
+        map.flyTo({ ...cam, duration: 1600, essential: true });
         break;
       }
       case 'fit_envelope': {

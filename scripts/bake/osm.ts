@@ -406,11 +406,13 @@ export function bakeBuildings(d: OsmData, minAreaM2 = 15): { fc: GeoJSON.Feature
 
 // ─────────────────────────────── platforms & stations ───────────────────────────────
 
+const STRONG_MRT = /\bMRT\b|MRTA|BEM|Blue Line|รถไฟฟ้ามหานคร|รถไฟใต้ดิน|ทางด่วนและรถไฟฟ้ากรุงเทพ/i;
+
 function networkOf(t: Tags): string | null {
   const s = [t['network'], t['operator'], t['name:en'], t['name'], t['line'], t['route_ref']].filter(Boolean).join(' ');
   // BTSC's Thai operator name is ระบบขนส่งมวลชนกรุงเทพ; OSM often (mis)tags its elevated stations station=subway.
   if (/\bBTS\b|BTSC|รถไฟฟ้าบีทีเอส|ระบบขนส่งมวลชนกรุงเทพ|Sukhumvit Line|Silom Line/i.test(s)) return 'BTS';
-  if (/\bMRT\b|MRTA|BEM|Blue Line|รถไฟฟ้ามหานคร|รถไฟใต้ดิน|ทางด่วนและรถไฟฟ้ากรุงเทพ/i.test(s) || t['station'] === 'subway' || t['subway'] === 'yes') return 'MRT';
+  if (STRONG_MRT.test(s) || t['station'] === 'subway' || t['subway'] === 'yes') return 'MRT';
   if (/Airport Rail Link|ARL/i.test(s)) return 'ARL';
   if (/SRT|State Railway/i.test(s)) return 'SRT';
   return null;
@@ -430,14 +432,14 @@ const M_LON = 111_320 * Math.cos((13.734 * Math.PI) / 180);
 const distM = (a: Pos, b: Pos) => Math.hypot((a[0] - b[0]) * M_LON, (a[1] - b[1]) * M_LAT);
 
 export function bakePlatforms(d: OsmData): GeoJSON.FeatureCollection<GeoJSON.LineString | GeoJSON.Polygon | GeoJSON.Point, PlatformProps> {
-  interface Station { name: string; network: string | null; p: Pos }
+  interface Station { name: string; network: string | null; p: Pos; tags: Tags }
   const stations: Station[] = [];
   for (const n of d.nodes.values()) {
     const t = n.tags;
     if (!t) continue;
     if (t['railway'] === 'station' || (t['public_transport'] === 'station' && (t['train'] === 'yes' || t['subway'] === 'yes' || t['monorail'] === 'yes' || t['light_rail'] === 'yes'))) {
       const name = stationName(t);
-      if (name) stations.push({ name, network: networkOf(t), p: [n.lon, n.lat] });
+      if (name) stations.push({ name, network: networkOf(t), p: [n.lon, n.lat], tags: t });
     }
   }
   for (const w of d.ways.values()) {
@@ -446,7 +448,7 @@ export function bakePlatforms(d: OsmData): GeoJSON.FeatureCollection<GeoJSON.Lin
     const c = wayCoords(d, w);
     if (!c) continue;
     const name = stationName(t);
-    if (name) stations.push({ name, network: networkOf(t), p: centroidOf(c) });
+    if (name) stations.push({ name, network: networkOf(t), p: centroidOf(c), tags: t });
   }
 
   const features: GeoJSON.Feature<GeoJSON.LineString | GeoJSON.Point, PlatformProps>[] = [];
@@ -483,6 +485,8 @@ export function bakePlatforms(d: OsmData): GeoJSON.FeatureCollection<GeoJSON.Lin
     if (s.network !== 'BTS' && s.network !== 'MRT') continue;
     const key = `${s.network}:${s.name}`;
     if (covered.has(key) || seen.has(key)) continue;
+    // A node classed MRT only by station=subway, sharing its name with mapped BTS platforms, is the BTS station.
+    if (s.network === 'MRT' && covered.has(`BTS:${s.name}`) && !STRONG_MRT.test(Object.values(s.tags).join(' '))) continue;
     seen.add(key);
     features.push({
       type: 'Feature',
