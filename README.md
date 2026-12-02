@@ -4,7 +4,14 @@ Public repository for the General Machines generalist engineering assessment.
 
 ## Status
 
-**Pre-assignment setup.** No challenge details or deliverables have been received here yet. The 48-hour timer must only be started through the official hiring MCP after reviewing its irreversible-action warning.
+**Research and planning complete (2 Dec 2026). Implementation next.**
+
+The task: a browser tool that, given a plot drawn on a map in Bangkok, its road and a building type, shows the rules that apply, the space the building may fill (in 3D, on the real site), and at least two concept designs, each with a pass/fail checklist. Scope: one zone, **ย.10** (high-density residential) of the Bangkok Comprehensive Plan B.E. 2556.
+
+- [Research](docs/RESEARCH.md): legal status, rules with Thai sources, data sources, demo plot
+- [Decisions](docs/DECISIONS.md) · [Risks](docs/RISKS.md) · [Plan](docs/PLAN.md)
+- [Typed rules spec](spec/rules-spec.ts)
+- [Raw research notes and verification scripts](docs/research-notes/)
 
 ## Workflow
 
@@ -21,4 +28,4 @@ Never commit `.env*`, MCP access keys, credentials, raw unredacted transcripts c
 
 ## Scope
 
-Implementation details will be added **after** the assignment is revealed. Do not assume the task concerns 3D or floor plans.
+See [docs/PLAN.md](docs/PLAN.md).
