@@ -19,7 +19,7 @@ import type { SiteMapProps } from '../contracts/map';
 import { ALL_RULES_ON, SOI22_FRONTAGE, SOI22_INPUT } from '../contracts/fixtures/plots';
 import { DESIGN_DEFAULTS } from '../../spec/rules-spec';
 import { fromRaiNganWah, type RaiNganWah } from './lib/format';
-import { measureRing, remapEdgeIndex } from './lib/geo';
+import { remapEdgeIndex } from './lib/geo';
 
 // ───────────────────────────── drafts (UI-side input shapes) ─────────────────────────────
 
@@ -420,10 +420,4 @@ export function buildEngineInput(s: AppState): EngineInput | null {
       ...(overrides ? { designParams: overrides } : {}),
     },
   };
-}
-
-/** UI-side plot measures (instant), preferring the engine's authoritative summary when present. */
-export function useLocalPlot() {
-  const ring = useApp((s) => s.ring);
-  return measureRing(ring);
 }
