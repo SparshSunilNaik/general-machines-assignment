@@ -1,0 +1,52 @@
+> bangkok-plot-feasibility@0.1.0 typecheck
+> tsc --noEmit -p .
+ RUN  v5.1.1 /Users/sparshsunilnaik/Documents/assi/general-machines-assignment
+ Test Files  13 passed (13)
+      Tests  545 passed (545)
+   Start at  00:43:39
+   Duration  25.77s (tests 98%, import 2%)
+> bangkok-plot-feasibility@0.1.0 build
+> tsc --noEmit -p . && vite build
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 54 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                  0.57 kB │ gzip:   0.36 kB
+dist/assets/worker-B0yF1M_F.js                 282.84 kB
+dist/assets/maplibre-gl-worker-BZdkatZW.mjs    550.75 kB
+dist/assets/index-DW7k94SP.css                 103.61 kB │ gzip:  17.23 kB
+dist/assets/index-D7C3_J1F.js                2,249.78 kB │ gzip: 623.55 kB │ map: 6,999.09 kB
+[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 2000 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[INEFFECTIVE_DYNAMIC_IMPORT] src/contracts/fixtures/plots.ts is dynamically imported by src/app/engineClient.ts but also statically imported by src/app/store.ts, dynamic import will not move module into another chunk.
+✓ built in 802ms
+[WebServer] [plugin builtin:vite-reporter] 
+[WebServer] (!) Some chunks are larger than 2000 kB after minification. Consider:
+[WebServer] - Using dynamic import() to code-split the application
+[WebServer] - Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+[WebServer] - Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+[WebServer] [INEFFECTIVE_DYNAMIC_IMPORT] src/contracts/fixtures/plots.ts is dynamically imported by src/app/engineClient.ts but also statically imported by src/app/store.ts, dynamic import will not move module into another chunk.
+[WebServer] 
+Running 13 tests using 2 workers
+[harness] WebGL renderer: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (LLVM 10.0.0) (0x0000C0DE)), SwiftShader driver), MAX_TEXTURE_SIZE 8192
+  ✓   1 [e2e] › tests/e2e/harness.spec.ts:7:1 › headless Chromium has hardware-free WebGL2 (SwiftShader/ANGLE) (600ms)
+  ✓   3 [e2e] › tests/e2e/harness.spec.ts:30:1 › production build is served with the app shell (10.6s)
+  ✓   2 [e2e] › tests/e2e/app.spec.ts:47:3 › feasibility app — real browser › loads: map canvas visible, demo plot results without reload, no console errors (14.1s)
+  ✓   4 [e2e] › tests/e2e/harness.spec.ts:39:1 › module workers are supported (engine runs in a Web Worker) (4.7s)
+  ✓   5 [e2e] › tests/e2e/app.spec.ts:73:3 › feasibility app — real browser › draw a concave plot by clicking the map → results update; drag a vertex → update < 500 ms, no reload (13.7s)
+  ✓   7 [e2e] › tests/e2e/app.spec.ts:113:3 › feasibility app — real browser › building type condo → hotel → office changes the checklist (11.4s)
+[perf] recompute {"source":"window.__perf.computeMs","n":20,"median":71.5,"p95":76.7999999821186,"max":77,"raw":[77,72.2000000178814,72.19999998807907,71.5,72.10000002384186,76.7999999821186,71.69999998807907,71.5,71.60000002384186,71.2999999821186,71.59999999403954,70.90000000596046,72.2000000178814,70.69999998807907,70.30000001192093,72.80000001192093,70.5,68,66.69999998807907,69.09999999403954],"wallClockMouseupToDomMs":{"median":18,"p95":21,"raw":[19,18,18,18,17,18,19,19,23,18,17,18,21,20,17,20,18,17,14,17]}}
+  ✓   6 [perf] › tests/perf/perf.spec.ts:30:1 › recompute round-trip p95 < 100 ms (20 vertex edits) (29.8s)
+  ✓   8 [e2e] › tests/e2e/app.spec.ts:150:3 › feasibility app — real browser › surveyed ROW + verified route resolves the UNRESOLVED access check (survey alone does not) (11.2s)
+[perf] drag fps {"frames":26,"durationMs":3200,"meanFps":7.8,"medianWindowFps":4,"windowFps":[26,8,4,4,4,4],"frameIntervalMs":{"median":116.8,"p95":283.3,"max":283.4},"mouseMoves":17}
+  ✓   9 [perf] › tests/perf/perf.spec.ts:91:1 › median FPS > 30 while dragging a vertex for 3 s (15.7s)
+  ✓  10 [e2e] › tests/e2e/app.spec.ts:187:3 › feasibility app — real browser › drawing a bow-tie shows a visible validation error (12.0s)
+  ✓  11 [e2e] › tests/e2e/app.spec.ts:213:3 › feasibility app — real browser › rapid interaction: 30 vertex drags + type toggles in ~3 s → responsive, final result matches final input (27.2s)
+  ✓  12 [e2e] › tests/e2e/app.spec.ts:300:3 › envelope rule toggles › switching off the 2:1 plane flags results as illustrative, removes PASS and visibly changes the 3D view (6.7s)
+  ✓  13 [e2e] › tests/e2e/app.spec.ts:334:3 › responsive › 390 × 844 renders without horizontal scroll (5.7s)
+  13 passed (1.8m)
+exit 0
