@@ -132,7 +132,6 @@ describe('validation and edge cases', () => {
   });
   it('10 × 10 m plot on a 5 m road: high-rise design infeasible, not invented', () => {
     const r = analyze(mkInput(rect(10, 10), [front(3, 5)]), CTX);
-    console.log(JSON.stringify(r.issues), JSON.stringify(rect(10,10)));
     expect(r.ok).toBe(true);
     expect(r.envelopes!.high_rise.feasible).toBe(false);
     const hr = r.designs.filter((d) => d.regime === 'high_rise');
