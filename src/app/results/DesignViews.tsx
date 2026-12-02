@@ -290,8 +290,8 @@ export function FloorAreaTable({ d }: { d: Design }) {
             </tr>
           </thead>
           <tbody>
-            {rows.map((s) => (
-              <tr key={s.index} data-basement={s.index < 0 || undefined} data-excluded={!s.countsTowardFar || undefined}>
+            {rows.map((s, i) => (
+              <tr key={`${s.index}-${s.use}-${i}`} data-basement={s.index < 0 || undefined} data-excluded={!s.countsTowardFar || undefined}>
                 <td>{levelLabel(s.index)}</td>
                 <td>
                   <span className="use-dot" style={{ background: USES[s.use].colour }} aria-hidden />

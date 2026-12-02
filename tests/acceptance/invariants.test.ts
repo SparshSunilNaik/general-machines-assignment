@@ -157,8 +157,11 @@ describe.each(VALID)('scenario %s — designs', (name) => {
       const occupied = above.filter((s) => s.use !== 'plant');
       const topOccupied = Math.max(...occupied.map((s) => s.zTopM));
       const topAll = Math.max(...above.map((s) => s.zTopM));
-      expect([above.length, occupied.length], `${d.id} storeysAbove`).toContain(d.metrics.storeysAbove);
-      expect(d.metrics.storeysBelow, d.id).toBe(below.length);
+      // One floor may carry two uses (e.g. rear parking + front residential) as two records with the same index,
+      // so storey counts are counts of DISTINCT floor indices.
+      const distinct = (xs: typeof above) => new Set(xs.map((s) => s.index)).size;
+      expect([distinct(above), distinct(occupied)], `${d.id} storeysAbove`).toContain(d.metrics.storeysAbove);
+      expect(d.metrics.storeysBelow, d.id).toBe(distinct(below));
       expect(d.metrics.heightClassM, `${d.id}: H_class ≥ top of highest occupied storey`).toBeGreaterThanOrEqual(topOccupied - EPS);
       expect(d.metrics.heightClassM, `${d.id}: H_class ≤ top of highest storey`).toBeLessThanOrEqual(topAll + EPS);
       expect(d.metrics.heightTopM).toBeGreaterThanOrEqual(d.metrics.heightClassM - EPS);
