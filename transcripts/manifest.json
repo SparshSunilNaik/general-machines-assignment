@@ -1,0 +1,47 @@
+[
+  {
+    "file": "7f19daab-f215-4451-adb9-7be580647799.jsonl",
+    "raw_sha256": "25b8d91c063296393b48e1320cef39e223eb4ca89d4bd7630e8efdad8b35d344",
+    "public_sha256": "2a5fbbf2499c372fbfbe2e6ecc81ba49e06d7445b1394812f4ea10f6102c6e65",
+    "bytes": 2248560,
+    "redactions": {
+      "hiring access key": 6,
+      "email [REDACTED_EMAIL_1]": 11,
+      "email [REDACTED_EMAIL_2]": 3,
+      "email fragment (local part / domain in search commands)": 4
+    },
+    "public_path": "01-main-session-research-and-planning/session-7f19daab-f215-4451-adb9-7be580647799.jsonl"
+  },
+  {
+    "file": "7f19daab-f215-4451-adb9-7be580647799/subagents/agent-a0399d79be446d347.jsonl",
+    "raw_sha256": "dfc475a8e3dfc1830c503e63f0b85233c7dc3afdc932dc5062e7158f3fc29d79",
+    "public_sha256": "dfc475a8e3dfc1830c503e63f0b85233c7dc3afdc932dc5062e7158f3fc29d79",
+    "bytes": 7881324,
+    "redactions": {},
+    "public_path": "02-research-subagents/agent-a0399d79be446d347.jsonl"
+  },
+  {
+    "file": "7f19daab-f215-4451-adb9-7be580647799/subagents/agent-a32ad320c0b90e28d.jsonl",
+    "raw_sha256": "5bc90764944ae7b9f701844d44ccf3f771cea9bb67b384ec3ede2db642ce9a21",
+    "public_sha256": "5bc90764944ae7b9f701844d44ccf3f771cea9bb67b384ec3ede2db642ce9a21",
+    "bytes": 61821,
+    "redactions": {},
+    "public_path": "02-research-subagents/agent-a32ad320c0b90e28d.jsonl"
+  },
+  {
+    "file": "7f19daab-f215-4451-adb9-7be580647799/subagents/agent-a461880a4de15f557.jsonl",
+    "raw_sha256": "3635efc68cf32cacfeb78f9ff98add8328134834f24cdf03450d1f6f505f2c40",
+    "public_sha256": "3635efc68cf32cacfeb78f9ff98add8328134834f24cdf03450d1f6f505f2c40",
+    "bytes": 2867920,
+    "redactions": {},
+    "public_path": "02-research-subagents/agent-a461880a4de15f557.jsonl"
+  },
+  {
+    "file": "7f19daab-f215-4451-adb9-7be580647799/subagents/agent-af29cb6c52b013692.jsonl",
+    "raw_sha256": "bf42d30bb621bd1638ca47d3741e13de904a3c7846fa8e280a555c1ea22fd74f",
+    "public_sha256": "bf42d30bb621bd1638ca47d3741e13de904a3c7846fa8e280a555c1ea22fd74f",
+    "bytes": 4651079,
+    "redactions": {},
+    "public_path": "02-research-subagents/agent-af29cb6c52b013692.jsonl"
+  }
+]

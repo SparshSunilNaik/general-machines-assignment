@@ -13,3 +13,6 @@ playwright-report/
 test-results/
 .vercel
 .claude/
+
+# public-safe (redacted) transcript copies are published deliberately
+!transcripts/**/*.jsonl
