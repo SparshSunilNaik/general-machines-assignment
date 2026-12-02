@@ -1,0 +1,44 @@
+{
+  "name": "bangkok-plot-feasibility",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit -p . && vite build",
+    "preview": "vite preview --port 4173",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check": "npm run typecheck && npm run test && npm run build",
+    "bake": "node --experimental-strip-types scripts/bake/index.ts"
+  },
+  "dependencies": {
+    "maplibre-gl": "6.19.0",
+    "polyclip-ts": "0.16.8",
+    "proj4": "2.23.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "terra-draw": "1.40.0",
+    "terra-draw-maplibre-gl-adapter": "1.5.0",
+    "three": "0.187.0",
+    "zustand": "5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.1",
+    "@types/geojson": "7946.0.16",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "fast-check": "4.10.3",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

@@ -210,3 +210,55 @@ Ownership and sale status of all three is UNVERIFIED. They are illustrations, no
 4. **Carriageway vs ROW.** OSM-derived road width (about 22 m for Sukhumvit) is the carriageway. The legal ROW is 31 m. Treating them as equal would systematically understate the envelope.
 5. **Centroid zoning is wrong for boundary plots.** Shown with the straddle test: the centroid gave 100 % ย.10, while the true split was 77 % / 23 %.
 6. **Official sources conflict.** For Soi 21, the BMA road GIS gives 13.5 m while the plan's list says 16–29.99 m. Rule adopted: the legal list governs for listed roads.
+
+---
+
+## 12. Regulatory correction pass (2 Dec 2026, about 23:40 IST)
+
+User-supplied sources were checked:
+
+| Source | Result |
+|---|---|
+| ocs.go.th law index item 13926 (MR33) | **200.** It links the **official Council of State consolidation**, "ค0004 กฎกระทรวง 2535-11-6 รวมไฟล์ถึงฉบับ 4.pdf" (38 pages: MR33 + MR42 + MR50 + MR69, Gazette facsimiles). Read visually, since pages 1–29 are scans. |
+| wiangsacity.go.th MR50 PDF | 403 from our network. **Not needed:** MR50 is pages 21–24 of the OCS consolidation above. |
+| webportal.bangkok.go.th BCO FAQ | 403 from our network. **Not read.** |
+| data.go.th dataset dpw002 (road widths) | 403 (website and CKAN API). **Not read.** The BMA ROAD_BMA ArcGIS layer is the reachable equivalent. |
+| Krisdika (Council of State) PDF of MR55 (yotathai mirror) | Read ข้อ 41 in full (below). |
+
+### 12.1 MR33 as amended (VERIFIED-primary, OCS consolidation)
+
+| Clause | Current text (instrument) | Effect on the model |
+|---|---|---|
+| ข้อ 1, "อาคารสูง" (MR33, 17 Feb 1992, RG 109/11) | «…มีความสูงตั้งแต่ ๒๓.๐๐ เมตรขึ้นไป การวัดความสูงของอาคารให้วัดจากระดับพื้นดินที่ก่อสร้างถึงพื้นดาดฟ้า…» | **The high-rise test uses height to the roof-deck floor**, not to the parapet or plant. `H_class ≥ 23.00 m` (inclusive). The 2:1 rule (MR55 ข้อ 44) uses height to the *highest part*, so **two height measures are needed**. |
+| ข้อ 1, "อาคารขนาดใหญ่พิเศษ" | «…พื้นที่รวมกันทุกชั้นหรือชั้นหนึ่งชั้นใดในหลังเดียวกันตั้งแต่ ๑๐,๐๐๐ ตารางเมตรขึ้นไป» | Extra-large if **total floor area ≥ 10,000.00 m² *or* any single storey ≥ 10,000.00 m²** (inclusive). |
+| ข้อ 1, "พื้นที่อาคาร" (replaced by **MR50 ข้อ 2**, RG 114/67 ก, 11 Nov 1997) | «พื้นที่ของพื้นของอาคารแต่ละชั้นที่บุคคลเข้าอยู่หรือเข้าใช้สอยได้ภายในขอบเขตด้านนอกของคานหรือภายในพื้นนั้น หรือภายในขอบเขตด้านนอกของผนังของอาคาร และหมายความรวมถึงเฉลียงหรือระเบียงด้วย แต่ไม่รวมพื้นดาดฟ้าและบันไดนอกหลังคา» | Floor area **includes balconies and verandas** and excludes the roof deck and stairs above the roof. The 1992 exclusion for machine rooms was **removed**. Now VERIFIED-primary for MR33's 10:1 cap; still INTERPRETATION for the plan's FAR. |
+| ข้อ 1, "ที่ว่าง" (replaced by MR50 ข้อ 4) | «พื้นที่อันปราศจากหลังคาหรือสิ่งก่อสร้างปกคลุม … อาจจะจัดให้เป็นบ่อน้ำ สระว่ายน้ำ … หรือที่จอดรถ ที่อยู่ภายนอกอาคารก็ได้ และให้หมายความรวมถึงพื้นที่ของสิ่งก่อสร้างหรืออาคารที่สูงจากระดับพื้นดินไม่เกิน ๑.๒๐ เมตร และไม่มีหลังคา…» | Open space includes **open-air parking**, pools, and uncovered structures ≤ 1.20 m high. (The zoning OSR's "permeable ≥ 50 %" is a separate requirement.) |
+| **ข้อ 2** (MR50 ข้อ 5) | Para 1 (GFA **≤ 30,000 m²**): «…ต้องมีด้านหนึ่งด้านใดของที่ดินนั้นยาวไม่น้อยกว่า ๑๒.๐๐ เมตร ติดถนนสาธารณะที่มีเขตทางกว้างไม่น้อยกว่า ๑๐.๐๐ เมตร **ยาวต่อเนื่องกันโดยตลอดจนไปเชื่อมต่อกับถนนสาธารณะอื่นที่มีเขตทางกว้างไม่น้อยกว่า ๑๐.๐๐ เมตร**». Para 2 (GFA **> 30,000 m²**): the same with **18.00 m**. Para 3: «ที่ดินด้านที่ติดถนนสาธารณะ … ต้องมีความกว้างไม่น้อยกว่า ๑๒.๐๐ เมตร ยาวต่อเนื่องกันโดยตลอดจนถึงบริเวณที่ตั้งของอาคาร และที่ดินนั้นต้องว่างเพื่อสามารถใช้เป็นทางเข้าออกของรถดับเพลิงได้โดยสะดวกด้วย» | **Access is a route test, not just the adjacent road.** (a) A plot side of ≥ 12 m on a public road with ROW ≥ 10 m (or ≥ 18 m). (b) That road keeps that ROW **continuously until it joins another public road of ≥ 10 m (or ≥ 18 m)**. (c) A ≥ 12 m-wide clear strip of the plot runs from the frontage to the building. Thresholds: **≤ 30,000 → 10 m; > 30,000 → 18 m** (30,000.00 uses 10 m). |
+| **ข้อ 3** (MR50 ข้อ 6) | «…ต้องจัดให้มีถนนที่มีผิวการจราจรกว้างไม่น้อยกว่า ๖.๐๐ เมตร ที่ปราศจากสิ่งปกคลุมโดยรอบอาคาร เพื่อให้รถดับเพลิงสามารถเข้าออกได้โดยสะดวก». The road may lie inside statutory no-build road setbacks. Where a road-widening line exists, measure from that line. | A **paved, uncovered ≥ 6 m road around the building.** Geometrically it fits inside the ข้อ 4 6 m band. **Consequence:** about 6 m × building perimeter of paving that is *not permeable*, which competes with the 50 % permeable requirement. The tool computes both. |
+| **ข้อ 4** (MR50 ข้อ 7) | «ส่วนที่เป็นขอบเขตนอกสุดของอาคารสูงหรืออาคารขนาดใหญ่พิเศษ ไม่ว่าจะอยู่ในระดับเหนือพื้นดินหรือต่ำกว่าระดับพื้นดินต้องห่างจากเขตที่ดินของผู้อื่นหรือถนนสาธารณะไม่น้อยกว่า ๖.๐๐ เมตร ทั้งนี้ ไม่รวมถึงส่วนที่เป็นฐานรากของอาคาร» | **6 m band on every edge, basements included.** Now VERIFIED-primary. |
+| **ข้อ 5** (MR50 ข้อ 7) | FAR of all buildings on the plot ≤ **10 : 1** | Binding only where zoning FAR > 10 (not ย.10). |
+| **ข้อ 6** (MR50 ข้อ 7) | Open space: residential ≥ **30 % of the plot**; commercial, factory, public and other non-residential ≥ **10 %**, but **30 % if any residential use is included** | Confirms C1 for high-rise. |
+| ข้อ 7–8 | Basements: separate ventilation and wastewater systems; **no residential use below ground**; deep basements need lifts and pressurised stairs | Designs put only parking or plant below ground. |
+
+**Correction to §3/§4:** rows G6, C3 (MR33 part), C6 and C7 are now **VERIFIED-primary**. C6 becomes a three-part route test. C7: "ring" is the statutory wording ("โดยรอบอาคาร"), so it **must surround the building**, and the surface must be paved.
+
+### 12.2 MR55 ข้อ 41: where each band is measured from (VERIFIED-primary, Krisdika text)
+
+> (๑) ถ้าถนนสาธารณะนั้นมีความกว้างน้อยกว่า ๑๐ เมตร ให้ร่นแนวอาคารห่างจาก**กึ่งกลางถนนสาธารณะ**อย่างน้อย ๖ เมตร
+> (๒) ถ้าถนนสาธารณะนั้นมีความกว้างตั้งแต่ ๑๐ เมตรขึ้นไป แต่ไม่เกิน ๒๐ เมตร ให้ร่นแนวอาคารห่างจาก**เขตถนนสาธารณะ**อย่างน้อย ๑ ใน ๑๐ ของความกว้างของถนนสาธารณะ
+> (๓) ถ้าถนนสาธารณะนั้นมีความกว้างเกิน ๒๐ เมตรขึ้นไป ให้ร่นแนวอาคารห่างจาก**เขตถนนสาธารณะ**อย่างน้อย ๒ เมตร
+
+| Band | Measured from | Geometry (plot edge = ROW edge) |
+|---|---|---|
+| W < 10 m | road **centreline** | 6 m from the centreline = (6 − W/2) m from the plot edge |
+| 10 ≤ W ≤ 20 m | road **boundary** | W/10 from the plot edge |
+| W > 20 m | road **boundary** | 2 m from the plot edge |
+
+This matches the encoding already in the spec. The band boundaries are exact: **10.00 m falls in band 2 and 20.00 m in band 2**; 20.01 m falls in band 3.
+
+### 12.3 Soi 22 road width: not independently verified
+
+- The only source is BMA ROAD_BMA layer 0: a **single record for the whole soi** (Sukhumvit → Rama IV, 1,578 m) with ROAD_WIDTH 11.0, SURFACE 7.5, footpaths 1.5 + 2.0. A single record cannot show whether the width varies along the soi.
+- The soi is not in the plan's road lists (we checked lists 11–14). The government dataset (data.go.th dpw002) was unreachable.
+- **Decision D22:** an indicative GIS width becomes the interval **[v − 1.5, v + 1.5] m**. For Soi 22 that is [9.5, 12.5]. As a result, the MR33 access test (≥ 10 m) is **UNRESOLVED**, the 2:1 plane uses 9.5 m, and the road setback uses its worst case across both bands. The user can enter a surveyed width to resolve these.
+- **Access route:** BMA records ROAD_START = Sukhumvit (ROW 31.0 m, listed ≥ 30 m), so the qualifying connector exists **about 80 m north** of the plot. Continuity at ≥ 10 m over that stretch depends on the same unverified Soi 22 width, so it is UNRESOLVED as well.
