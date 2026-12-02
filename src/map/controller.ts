@@ -59,6 +59,7 @@ setWorkerUrl(maplibreWorkerUrl);
 const DEMO_CENTER: LngLat = [100.5654, 13.7325];
 /** Edges shorter than this get a number-only label. */
 const SHORT_EDGE_M = 8;
+const DEBUG = typeof location !== 'undefined' && /[?&]mapdebug\b/.test(location.search);
 const RULE_IDS: EnvelopeRuleId[] = [
   'road_setback',
   'height_plane_2to1',
@@ -456,6 +457,7 @@ export class SiteMapController {
     this.draw = draw;
 
     draw.on('finish', (id, ctx) => {
+      if (DEBUG) console.log('[dbg] finish', id, JSON.stringify(ctx), JSON.stringify(draw.getSnapshotFeature(id)?.geometry));
       if (ctx.mode === 'polygon') {
         this.drawing = false;
         this.finishedAt = performance.now();
@@ -476,6 +478,7 @@ export class SiteMapController {
       }
     });
     draw.on('change', (ids, type, ctx) => {
+      if (DEBUG) console.log('[dbg] change', type, JSON.stringify(ids), JSON.stringify(ctx ?? {}), draw.getMode());
       if (ctx && 'origin' in ctx && ctx.origin === 'api') return; // our own programmatic edits
       if (this.drawing || type !== 'update' || this.featureId === null || !ids.includes(this.featureId)) return;
       this.emitFromDraw(false);
@@ -531,7 +534,13 @@ export class SiteMapController {
     }
     const geometry: GeoJSON.Polygon = { type: 'Polygon', coordinates: [closeRing(ring)] };
     if (this.featureId !== null && draw.hasFeature(this.featureId)) {
-      draw.updateFeatureGeometry(this.featureId, geometry);
+      try {
+        draw.updateFeatureGeometry(this.featureId, geometry);
+      } catch (e) {
+        // terra-draw may be mid-gesture on this feature; the next prop update will reconcile.
+        if (DEBUG) console.log('[dbg] updateFeatureGeometry skipped', String(e));
+        return;
+      }
     } else {
       if (draw.getMode() !== 'select') draw.setMode('select');
       const id = draw.getFeatureId();

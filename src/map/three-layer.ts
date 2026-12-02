@@ -194,7 +194,20 @@ export class MassingLayer implements CustomLayerInterface {
     if (this.envelopeGroup.visible === envelope && this.designGroup.visible === design) return;
     this.envelopeGroup.visible = envelope;
     this.designGroup.visible = design;
+    this.updateGhost();
     this.map?.triggerRepaint();
+  }
+
+  /**
+   * With a design on screen the envelope becomes a ghost (thin edges, near-clear faces, drawn after the
+   * opaque massing) so it frames the design instead of hiding it; otherwise it keeps its full read.
+   */
+  private updateGhost() {
+    const ghost = this.designGroup.visible && this.designGroup.children.length > 0;
+    const m = this.mats;
+    m.envFill.opacity = ghost ? 0.06 : 0.16;
+    m.envCap.opacity = ghost ? 0.03 : 0.06;
+    m.envEdge.opacity = ghost ? 0.5 : 0.75;
   }
 
   /** Heavy rebuilds are coalesced to one per animation frame. */
@@ -225,6 +238,7 @@ export class MassingLayer implements CustomLayerInterface {
       this.designDirty = false;
       this.buildDesign();
     }
+    this.updateGhost();
     this.map?.triggerRepaint();
   }
 
@@ -306,7 +320,11 @@ export class MassingLayer implements CustomLayerInterface {
       }
       const mesh = new THREE.Mesh(g, this.mats.design.get(s.use) ?? this.mats.design.get('residential')!);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), this.mats.designEdge);
-      mesh.name = edges.name = `design-storey-${s.index}`;
+      // Several records may share one storey (e.g. rear parking + front residential): each is its own
+      // non-overlapping extrusion, and its outline draws the seam between them.
+      mesh.renderOrder = 0;
+      edges.renderOrder = 1;
+      mesh.name = edges.name = `design-storey-${s.index}-${s.use}`;
       this.designGroup.add(mesh, edges);
     }
   }

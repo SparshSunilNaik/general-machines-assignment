@@ -151,7 +151,11 @@ export function fakeDesign(plotIn: LngLat[]): Design {
   storeys.push(mk(-1, -3.2, 0, 'parking', 44, 44));
   storeys.push(mk(0, 0, 4.5, 'lobby_amenity', 40, 40));
   let z = 4.5;
-  for (let i = 1; i <= 2; i++, z += 3.2) storeys.push(mk(i, z, z + 3.2, 'parking', 40, 40));
+  // split floors: rear parking + front residential share one index/z (engine may emit this)
+  for (let i = 1; i <= 2; i++, z += 3.2) {
+    storeys.push(mk(i, z, z + 3.2, 'parking', 20, 40, 10, 0));
+    storeys.push(mk(i, z, z + 3.2, 'residential', 20, 40, -10, 0));
+  }
   for (let i = 3; i <= 20; i++, z += 3.2) storeys.push(mk(i, z, z + 3.2, 'residential', 22, 30, 3, 0));
   storeys.push(mk(21, z, z + 1.5, 'plant', 12, 12, 3, 0));
   return {
