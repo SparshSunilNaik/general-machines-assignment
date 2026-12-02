@@ -207,7 +207,7 @@ export class MassingLayer implements CustomLayerInterface {
     const m = this.mats;
     m.envFill.opacity = ghost ? 0.06 : 0.16;
     m.envCap.opacity = ghost ? 0.03 : 0.06;
-    m.envEdge.opacity = ghost ? 0.5 : 0.75;
+    m.envEdge.opacity = ghost ? 0.35 : 0.75;
   }
 
   /** Heavy rebuilds are coalesced to one per animation frame. */
@@ -287,17 +287,31 @@ export class MassingLayer implements CustomLayerInterface {
     this.clearGroup(this.envelopeGroup);
     const env = this.envelope;
     if (!env) return;
-    for (const s of env.storeys) {
-      if (!s.geometry.length) continue;
-      const g = this.extrude(s.geometry, s.zBottomM, s.zTopM);
-      if (!g) continue;
-      // ExtrudeGeometry groups: 0 = caps, 1 = side walls.
-      const mesh = new THREE.Mesh(g, [this.mats.envCap, this.mats.envFill]);
-      mesh.renderOrder = 2;
-      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), this.mats.envEdge);
-      edges.renderOrder = 3;
-      mesh.name = edges.name = `envelope-storey-${s.index}`;
-      this.envelopeGroup.add(mesh, edges);
+    // Consecutive storeys with an identical footprint are extruded as ONE block, so outlines appear only where
+    // the envelope actually changes (base, each step of the 2:1 plane, top). Geometry is unchanged — each
+    // storey's exact MultiPolygon is still what gets extruded — but 30 identical rings no longer read as hatching.
+    const key = (mp: MultiPolygonLngLat) => JSON.stringify(mp, (_k, v) => (typeof v === 'number' ? Math.round(v * 1e7) : v));
+    let i = 0;
+    while (i < env.storeys.length) {
+      const s = env.storeys[i]!;
+      if (!s.geometry.length) {
+        i++;
+        continue;
+      }
+      const k = key(s.geometry);
+      let j = i;
+      while (j + 1 < env.storeys.length && env.storeys[j + 1]!.geometry.length && key(env.storeys[j + 1]!.geometry) === k) j++;
+      const g = this.extrude(s.geometry, s.zBottomM, env.storeys[j]!.zTopM);
+      if (g) {
+        // ExtrudeGeometry groups: 0 = caps, 1 = side walls.
+        const mesh = new THREE.Mesh(g, [this.mats.envCap, this.mats.envFill]);
+        mesh.renderOrder = 2;
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), this.mats.envEdge);
+        edges.renderOrder = 3;
+        mesh.name = edges.name = `envelope-storeys-${s.index}-${env.storeys[j]!.index}`;
+        this.envelopeGroup.add(mesh, edges);
+      }
+      i = j + 1;
     }
   }
 

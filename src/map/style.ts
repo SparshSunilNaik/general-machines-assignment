@@ -80,6 +80,7 @@ export const LYR = {
   plotFill: 'gm-plot-fill',
   bldMeasured: 'gm-bld-measured',
   bldEstimated: 'gm-bld-estimated',
+  bldNear: 'gm-bld-near',
   edgesHit: 'gm-edges-hit',
   edgesLine: 'gm-edges-line',
 } as const;
@@ -140,6 +141,22 @@ export function buildingLayers(): LayerSpecification[] {
         'fill-extrusion-base': base as never,
         'fill-extrusion-opacity': BUILDING_COLOURS.measuredOpacity,
         'fill-extrusion-vertical-gradient': true,
+      },
+    },
+    {
+      // Buildings immediately around the plot, drawn faint so they never hide the envelope or design.
+      // Membership is set by the controller via setFilter (fill-extrusion-opacity is not data-driven).
+      id: LYR.bldNear,
+      type: 'fill-extrusion',
+      source: SRC.buildings,
+      filter: ['==', ['get', 'id'], '__none__'],
+      minzoom: 13,
+      paint: {
+        'fill-extrusion-color': BUILDING_COLOURS.measured,
+        'fill-extrusion-height': ['get', 'heightM'],
+        'fill-extrusion-base': base as never,
+        'fill-extrusion-opacity': 0.28,
+        'fill-extrusion-vertical-gradient': false,
       },
     },
     {

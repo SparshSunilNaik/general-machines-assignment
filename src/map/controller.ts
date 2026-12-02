@@ -15,6 +15,7 @@ import {
   type Map as MLMap,
   type MapGeoJSONFeature,
   type StyleSpecification,
+  type FilterSpecification,
 } from 'maplibre-gl';
 import { TerraDraw, TerraDrawPolygonMode, TerraDrawSelectMode, type HexColor } from 'terra-draw';
 import { TerraDrawMapLibreGLAdapter } from 'terra-draw-maplibre-gl-adapter';
@@ -48,6 +49,8 @@ import {
   prepareStreetsStyle,
   RULE_COLOURS,
   SRC,
+  measuredFilter,
+  estimatedFilter,
   STYLE_TIMEOUT_MS,
 } from './style';
 import { MassingLayer } from './three-layer';
@@ -267,6 +270,42 @@ export class SiteMapController {
     (map.getSource(SRC.roads) as GeoJSONSource | undefined)?.setData(this.data.roads);
     (map.getSource(SRC.zoning) as GeoJSONSource | undefined)?.setData(this.data.zoning);
     this.buildZoneMarkers();
+    this.nearCentre = null;
+    this.refreshNearBuildings(this.props?.plot ?? null);
+  }
+
+  // ───────────────────────── near-plot context fade ─────────────────────────
+
+  /** Buildings whose footprint centroid lies within NEAR_RADIUS_M of the plot centroid are drawn faint. */
+  private nearCentre: LngLat | null = null;
+  private refreshNearBuildings(plot: LngLat[] | null) {
+    const map = this.map;
+    if (!map || !this.data || !map.getLayer(LYR.bldNear)) return;
+    const NEAR_RADIUS_M = 75;
+    const c = plot && plot.length >= 3 ? ringCentroid(plot) : null;
+    if (c && this.nearCentre) {
+      const dx = (c[0] - this.nearCentre[0]) * 111_320 * Math.cos((c[1] * Math.PI) / 180);
+      const dy = (c[1] - this.nearCentre[1]) * 110_574;
+      if (Math.hypot(dx, dy) < 5) return; // unchanged enough — avoid re-filtering every drag frame
+    }
+    this.nearCentre = c;
+    const ids: string[] = [];
+    if (c) {
+      const kx = 111_320 * Math.cos((c[1] * Math.PI) / 180);
+      for (const f of this.data.buildings.features) {
+        const g = f.geometry;
+        const ring = g?.type === 'Polygon' ? g.coordinates[0] : g?.type === 'MultiPolygon' ? g.coordinates[0]?.[0] : undefined;
+        if (!ring || !ring.length) continue;
+        let x = 0, y = 0;
+        for (const pt of ring) { x += pt[0]!; y += pt[1]!; }
+        x /= ring.length; y /= ring.length;
+        if (Math.hypot((x - c[0]) * kx, (y - c[1]) * 110_574) <= NEAR_RADIUS_M) ids.push(String(f.properties?.id ?? ''));
+      }
+    }
+    const inNear = ['in', ['get', 'id'], ['literal', ids]] as unknown as FilterSpecification;
+    map.setFilter(LYR.bldNear, ids.length ? inNear : ['==', ['get', 'id'], '__none__']);
+    map.setFilter(LYR.bldMeasured, ['all', measuredFilter, ['!', inNear]] as unknown as FilterSpecification);
+    map.setFilter(LYR.bldEstimated, ['all', estimatedFilter, ['!', inNear]] as unknown as FilterSpecification);
   }
 
   // ───────────────────────────── layers ─────────────────────────────
@@ -670,6 +709,7 @@ export class SiteMapController {
     if (changed('plot')) {
       if (!this.drawing && !sameRing(p.plot, this.lastEmitted)) this.syncDrawFromProps(p.plot);
       if (p.plot && p.plot.length >= 3) this.massing.setOrigin(ringCentroid(p.plot));
+      this.refreshNearBuildings(p.plot);
     }
     if (changed('plot') || changed('frontageEdges') || changed('highlightedEdges')) this.refreshEdges();
 
@@ -691,6 +731,7 @@ export class SiteMapController {
       const v = p.showContext ? 'visible' : 'none';
       map.setLayoutProperty(LYR.bldMeasured, 'visibility', v);
       map.setLayoutProperty(LYR.bldEstimated, 'visibility', v);
+      map.setLayoutProperty(LYR.bldNear, 'visibility', v);
     }
     if (changed('basemap')) map.setLayoutProperty(LYR.esri, 'visibility', p.basemap === 'satellite' ? 'visible' : 'none');
 
