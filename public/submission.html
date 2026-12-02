@@ -243,6 +243,7 @@
       <p>I built persistent memory infrastructure enabling multiple AI assistants to share context through MCP, hybrid retrieval and a local database.</p>
       <p>One challenge was that retrieval approaches I expected to perform best did not always win in evaluation.</p>
       <p>I built a benchmark with 60 memories and 30 queries, compared lexical, semantic and hybrid retrieval, and adjusted my conclusions based on measured results.</p>
+      <div class="note"><strong>Where AI-assisted engineering broke — in this General Machines assignment (not Universal Brain):</strong> the AI-generated geometry engine depended on polygon clipping that sometimes returned silently incorrect results: wrong shapes, no error. Its own output would not have revealed it. Property-based tests (fast-check, written and run by the engine implementation agent) and an independent acceptance oracle caught it. Rather than trusting the generated implementation, we added plausibility checks with retries and independent containment verification that does not use the clipping library.</div>
       <h3>5. How do you get up to speed on a codebase or domain you’ve never seen?</h3>
       <p>I start by understanding the problem and its constraints, then build the smallest working implementation.</p>
       <p>I read primary documentation, examine existing implementations, test uncertain assumptions and progressively expand the system.</p>
