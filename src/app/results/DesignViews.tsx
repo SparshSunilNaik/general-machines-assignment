@@ -274,12 +274,19 @@ export function FloorAreaTable({ d }: { d: Design }) {
       <div className="ftable-scroll">
         <table className="ftable">
           <caption className="sr-only">Floor areas by storey for {d.name}</caption>
+          <colgroup>
+            <col style={{ width: 44 }} />
+            <col />
+            <col style={{ width: 76 }} />
+            <col style={{ width: 70 }} />
+            <col style={{ width: 52 }} />
+          </colgroup>
           <thead>
             <tr>
               <th scope="col">Level</th>
               <th scope="col">Use</th>
               <th scope="col">Gross m²</th>
-              <th scope="col" title="Included in gross">of which balcony</th>
+              <th scope="col" title="Balcony area, already included in gross (counts toward FAR)">Balcony</th>
               <th scope="col">In FAR</th>
             </tr>
           </thead>

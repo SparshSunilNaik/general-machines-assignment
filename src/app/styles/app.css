@@ -609,11 +609,20 @@ a {
   user-select: none;
   min-width: 0;
 }
+.switch {
+  position: relative;
+}
+/* The real checkbox sits exactly over the visual track: clickable, focusable, testable. */
 .switch input {
   position: absolute;
+  left: 0;
+  top: 50%;
+  width: 28px;
+  height: 16px;
+  margin: -8px 0 0;
   opacity: 0;
-  width: 1px;
-  height: 1px;
+  z-index: 1;
+  cursor: pointer;
 }
 .switch-track {
   flex: 0 0 auto;
@@ -1379,7 +1388,7 @@ details[open] > summary .chev,
   right: var(--s-3);
   bottom: var(--s-3);
   z-index: 5;
-  width: 236px;
+  width: 264px;
   padding: 10px 12px;
   font-size: var(--fs-sm);
 }
@@ -1443,7 +1452,7 @@ details[open] > summary .chev,
 .map-hint {
   position: absolute;
   left: 50%;
-  top: 64px;
+  bottom: 60px;
   transform: translateX(-50%);
   z-index: 5;
   padding: 8px 14px;
@@ -1813,6 +1822,7 @@ details[open] > summary .chev,
 }
 .ftable {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
@@ -2025,4 +2035,13 @@ details[open] > summary .chev,
 }
 .legend[open] > summary .chev {
   transform: rotate(90deg);
+}
+.whatif-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 8px 10px 4px;
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  color: var(--fail);
 }

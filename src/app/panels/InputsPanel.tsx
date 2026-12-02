@@ -510,8 +510,10 @@ function RuleLayersSection() {
                 </div>
                 <div className="rule-src">
                   <span className="thai">{meta.source}</span>
-                  {' · '}
-                  {applies ? (
+                  {envelope ? ' · ' : ''}
+                  {!envelope ? null : !enabled[id] ? (
+                    <span style={{ color: 'var(--fail)', fontWeight: 500 }}>disabled (what-if)</span>
+                  ) : applies ? (
                     eff ? (
                       <span className="tnum">
                         removes {eff.z == null ? '' : 'up to '}

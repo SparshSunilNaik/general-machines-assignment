@@ -102,6 +102,8 @@ export class EngineClient {
     this.worker.addEventListener('error', (ev: ErrorEvent) => {
       ev.preventDefault();
       const msg = ev.message || 'The engine worker failed to load.';
+      // A bare error event (no message) means the worker script failed to load: it will never answer.
+      if (!ev.message) this.workerBroken = true;
       // An error with no in-flight request means the script itself failed to load or crashed at start.
       if (!this.inFlight) {
         this.workerBroken = true;

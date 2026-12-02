@@ -13,7 +13,7 @@ export function EnvelopeSummary({ env, design, landM2 }: { env: Envelope; design
   const H = 200;
   const padL = 34;
   const padB = 22;
-  const padT = 8;
+  const padT = 16;
   const padR = 8;
   const storeys = env.storeys;
   const designStoreys = design && design.regime === env.regime ? design.storeys.filter((s) => s.index >= 0) : [];
@@ -62,7 +62,7 @@ export function EnvelopeSummary({ env, design, landM2 }: { env: Envelope; design
             {a >= 1000 ? `${(a / 1000).toLocaleString('en-GB')}k` : a}
           </text>
         ))}
-        <text x={2} y={padT + 2} className="envchart-axis" dominantBaseline="hanging">
+        <text x={padL - 6} y={4} textAnchor="end" className="envchart-axis" dominantBaseline="hanging">
           m
         </text>
         <text x={W - padR} y={H - 6} textAnchor="end" className="envchart-axis">
