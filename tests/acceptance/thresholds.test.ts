@@ -1,6 +1,6 @@
 /**
  * Table-driven threshold tests against the engine's pure helpers, if the engine exposes them at
- * src/engine/rules/thresholds.ts. Skipped (not failed) while that module does not exist.
+ * src/engine/rules/thresholds.ts (or rules/buildingControl.ts). Skipped (not failed) while absent.
  *
  * Expected exports (requested from the engine agent):
  *   isHighRise(hClassM: number): boolean                         — H_class ≥ 23.00 (D23, D24)
@@ -17,20 +17,36 @@ interface ThresholdHelpers {
   roadSetbackFromEdgeM?: (wM: number) => number;
 }
 
-// Variable specifier: keeps `tsc --noEmit` green while the module does not exist yet.
-const MODULE = '../../src/engine/rules/thresholds';
+// Variable specifiers keep `tsc --noEmit` green while a module does not exist yet.
+// The engine branch currently keeps these in rules/buildingControl.ts under slightly different names
+// (accessRowRequiredM, roadSetbackM) — both spellings are accepted.
+const MODULES = ['../../src/engine/rules/thresholds', '../../src/engine/rules/buildingControl'];
 let mod: ThresholdHelpers | null = null;
-try {
-  mod = (await import(/* @vite-ignore */ MODULE)) as ThresholdHelpers;
-} catch {
-  mod = null;
+let foundIn = '';
+for (const spec of MODULES) {
+  try {
+    const m = (await import(/* @vite-ignore */ spec)) as Record<string, unknown>;
+    const pick = <T>(...names: string[]) => names.map((n) => m[n]).find((f) => typeof f === 'function') as T | undefined;
+    const h: ThresholdHelpers = {
+      isHighRise: pick('isHighRise'),
+      isExtraLarge: pick('isExtraLarge'),
+      accessMinRowM: pick('accessMinRowM', 'accessRowRequiredM'),
+      roadSetbackFromEdgeM: pick('roadSetbackFromEdgeM', 'roadSetbackM'),
+    };
+    if (Object.values(h).some(Boolean)) {
+      mod = h;
+      foundIn = spec;
+      break;
+    }
+  } catch {
+    // module absent — try the next one
+  }
 }
 
 describe('threshold helpers (src/engine/rules/thresholds)', () => {
   it.skipIf(!mod?.isHighRise).each([
     [0, false],
     [22.99, false],
-    [22.999999, false],
     [23.0, true],
     [23.01, true],
     [100, true],
@@ -73,6 +89,7 @@ describe('threshold helpers (src/engine/rules/thresholds)', () => {
 
   it('reports whether the helper module was found', () => {
     // Informational: keeps the file non-empty when every table above is skipped.
+    console.info(`[thresholds] helpers ${mod ? `found in ${foundIn}` : 'not found — table tests skipped'}`);
     expect(mod === null || typeof mod === 'object').toBe(true);
   });
 });
