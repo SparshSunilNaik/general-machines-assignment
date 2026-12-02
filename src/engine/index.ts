@@ -20,7 +20,7 @@ import { lookupZoning, stationDistance } from './zoning';
 import { resolveFrontages } from './rulesApply';
 import { computeEnvelope, GeomCache, type EnvelopeModel } from './envelope';
 import { resolveDesignParams } from './rules/defaults';
-import { generateLowRise } from './designs/lowrise';
+import { generateLowRise, generateSlab } from './designs/lowrise';
 import { generatePodiumTower } from './designs/podiumTower';
 import type { DesignContext, DesignModel } from './designs/common';
 import { checkDesign, type CheckerContext } from './checks/checker';
@@ -141,7 +141,11 @@ function runAnalyze(input: EngineInput, context: EngineContext, t0: number): Eng
     osrPct: zoning.primary?.osrPct ?? 0,
     areaForFarM2: summary.areaForFarM2,
   };
-  const models: DesignModel[] = [generateLowRise(envModels.low_rise, dctx), generatePodiumTower(envModels.high_rise, dctx)];
+  const models: DesignModel[] = [
+    generateLowRise(envModels.low_rise, dctx),
+    generatePodiumTower(envModels.high_rise, dctx),
+    generateSlab(envModels.high_rise, dctx),
+  ];
   const tDes1 = now();
 
   const cctx: CheckerContext = {

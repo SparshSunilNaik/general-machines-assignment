@@ -105,6 +105,35 @@ function statusReasons(status: CheckResult['status'], reasons: string[], inputs:
   return out;
 }
 
+/** Union of storey footprints, skipping storeys already contained in the accumulated set. */
+function unionOfStoreys(geoms: MPoly[]): MPoly {
+  const sorted = geoms.filter((g) => g.length > 0).sort((a, b) => mpolyArea(b) - mpolyArea(a));
+  const kept: MPoly[] = [];
+  for (const g of sorted) {
+    const accSet: MPoly = kept.flat();
+    if (kept.length > 0 && containedIn(g, accSet)) continue;
+    kept.push(g);
+  }
+  if (kept.length === 0) return [];
+  if (kept.length === 1) return kept[0]!;
+  return union(...kept);
+}
+
+function containedIn(g: MPoly, acc: MPoly): boolean {
+  for (const poly of g)
+    for (const v of poly[0] ?? []) {
+      let inside = acc.some((ap) => ap[0] && pointInRing(v, ap[0]) && !ap.slice(1).some((h) => pointInRing(v, h)));
+      if (!inside) {
+        let dmin = Infinity;
+        for (const [a, b] of segs(acc)) dmin = Math.min(dmin, pointSegDist(v, a, b));
+        inside = dmin <= 1e-6;
+      }
+      if (!inside) return false;
+    }
+  for (const [p, q] of segs(g)) for (const [a, b] of segs(acc)) if (properCross(p, q, a, b)) return false;
+  return true;
+}
+
 function properCross(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
   const scale = Math.max(1e-12, dist(a, b) * dist(c, d)) * 1e-9;
   const d1 = cross(c, d, a);
@@ -169,7 +198,7 @@ export function checkDesign(d: DesignUnderCheck, ctx: CheckerContext): { metrics
   // footprint = union of above-ground storeys (overhangs cover the ground)
   const distinct = new Map<string, MPoly>();
   for (const x of above) distinct.set(JSON.stringify(x.s.geometry), x.mp);
-  const footprint: MPoly = distinct.size === 0 ? [] : distinct.size === 1 ? [...distinct.values()][0]! : union(...distinct.values());
+  const footprint = unionOfStoreys([...distinct.values()]);
   const footprintArea = mpolyArea(footprint);
   const openSpace = Math.max(0, plot.areaM2 - footprintArea);
   const land = Math.max(plot.areaM2, ctx.areaForFarM2);
@@ -206,8 +235,8 @@ export function checkDesign(d: DesignUnderCheck, ctx: CheckerContext): { metrics
     farLimit: farRatio,
     heightClassM: hClass,
     heightTopM: hTop,
-    storeysAbove: above.length,
-    storeysBelow: below.length,
+    storeysAbove: new Set(above.map((x) => x.s.index)).size,
+    storeysBelow: new Set(below.map((x) => x.s.index)).size,
     footprintM2: footprintArea,
     openSpaceM2: d.feasible ? openSpace : 0,
     openSpaceRequiredM2: d.feasible ? reqWorst.v : 0,
@@ -408,7 +437,7 @@ export function checkDesign(d: DesignUnderCheck, ctx: CheckerContext): { metrics
   }
 
   // ── bma_frontage_facade (BMA ข้อ 53 / 52(6)) ──
-  checks.push(frontageFacadeCheck(L, ctx));
+  checks.push(frontageFacadeCheck(footprint, new Set(above.map((x) => x.s.index)).size, ctx));
 
   // ── parking ──
   {
@@ -553,40 +582,57 @@ function minSetback(w: { min: number; max: number }): number {
   return Math.min(...c.map(roadSetbackM));
 }
 
-function frontageFacadeCheck(L: LocalStorey[], ctx: CheckerContext): CheckResult {
-  const ground = L.filter((x) => x.s.index >= 0).sort((a, b) => a.s.index - b.s.index)[0];
+function frontageFacadeCheck(footprint: MPoly, storeysAbove: number, ctx: CheckerContext): CheckResult {
   const pub = ctx.frontages.filter((f) => f.isPublic);
   const cites = cite('bma_cl53_frontage');
-  const required = 'Building face within 20 m of the public road longer than 1/8 of the building perimeter (else a 12 m front open space, ข้อ 52(6))';
-  if (!ground) return mk('bma_frontage_facade', 'Road-facing façade (L/8)', 'NOT_APPLICABLE', required, '—', [], 'INTERPRETATION', [], cites);
+  const deep = storeysAbove > 3 ? 12 : 6;
+  const required = `ข้อ 53: building face within 20 m of the public road longer than 1/8 of the outer perimeter; otherwise ข้อ 52(6): a ≥ ${deep} m front open space along ≥ 1/6 of the perimeter, linked to the road`;
+  const title = 'Road-facing façade (BMA L/8 or L/6)';
+  if (footprint.length === 0) return mk('bma_frontage_facade', title, 'NOT_APPLICABLE', required, '—', [], 'INTERPRETATION', [], cites);
   if (pub.length === 0)
-    return mk('bma_frontage_facade', 'Road-facing façade (L/8)', 'UNRESOLVED', required, 'No public-road frontage', ['Not on a public road: ข้อ 52(6) front open space (≥ 12 m, 1/6 of the perimeter, 6 m internal road) applies and is not modelled.'], 'INTERPRETATION', [PLOT_INPUT], cites);
+    return mk('bma_frontage_facade', title, 'UNRESOLVED', required, 'No public-road frontage', [`Not on a public road: the ข้อ 52(6) front open space (≥ ${deep} m deep along 1/6 of the perimeter, with a ≥ 6 m internal road to the public road) cannot be located without the access route.`], 'INTERPRETATION', [PLOT_INPUT], cites);
   let P = 0;
-  let front = 0;
-  for (const poly of ground.mp) {
+  let front = 0; // faces the road within 20 m (ข้อ 53)
+  let openFront = 0; // faces the road with ≥ deep m clear to it (ข้อ 52(6))
+  for (const poly of footprint) {
     const r = poly[0];
     if (!r) continue;
-    const ccw = polyArea([r]) > 0;
     for (let i = 0; i < r.length; i++) {
       const a = r[i]!;
       const b = r[(i + 1) % r.length]!;
       const len = dist(a, b);
       P += len;
       if (len === 0) continue;
-      const out: Pt = ccw ? [(b[1] - a[1]) / len, -(b[0] - a[0]) / len] : [-(b[1] - a[1]) / len, (b[0] - a[0]) / len];
+      const out: Pt = [(b[1] - a[1]) / len, -(b[0] - a[0]) / len]; // outer rings are CCW
       const k = Math.max(1, Math.ceil(len / 0.5));
       for (let j = 0; j < k; j++) {
         const t = (j + 0.5) / k;
         const m: Pt = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])];
-        const faces = pub.some((f) => pointSegDist(m, f.edge.a, f.edge.b) <= 20 && out[0] * f.edge.outward[0] + out[1] * f.edge.outward[1] > Math.SQRT1_2);
-        if (faces) front += len / k;
+        let f53 = false;
+        let f526 = false;
+        for (const f of pub) {
+          if (out[0] * f.edge.outward[0] + out[1] * f.edge.outward[1] <= Math.SQRT1_2) continue;
+          const d = pointSegDist(m, f.edge.a, f.edge.b);
+          if (d <= 20) f53 = true;
+          if (d >= deep - 1e-6) f526 = true;
+        }
+        if (f53) front += len / k;
+        if (f526) openFront += len / k;
       }
     }
   }
-  const met = front > P / 8;
+  const met53 = front > P / 8;
+  const met526 = openFront >= P / 6 - 1e-6;
+  const met = met53 || met526;
   const inputs = [PLOT_INPUT];
+  const reasons = [
+    met53
+      ? `ข้อ 53 met: ${fmt(front, 1)} m of road-facing façade within 20 m > P/8 = ${fmt(P / 8, 1)} m.`
+      : `ข้อ 53 not met (${fmt(front, 1)} m within 20 m ≤ P/8 = ${fmt(P / 8, 1)} m); ข้อ 52(6) alternative: ${fmt(openFront, 1)} m of façade faces a ≥ ${deep} m-deep front open space (needs P/6 = ${fmt(P / 6, 1)} m)${met526 ? ' — met; keep that space open and provide a ≥ 6 m drive to the road.' : '.'}`,
+    'Measured on the outline of the whole building at ground (podium); façades facing the road within 45° count (interpretation).',
+  ];
   const status = checkStatus({ metInWorstCase: met, metInBestCase: met, decidable: true, ruleConfidence: 'INTERPRETATION', inputSources: inputs.map((i) => i.source) });
-  return mk('bma_frontage_facade', 'Road-facing façade (L/8)', status, required, `${fmt(front, 1)} m of ${fmt(P, 1)} m perimeter faces the road within 20 m (1/8 = ${fmt(P / 8, 1)} m)`, statusReasons(status, ['Measured on the ground-storey outline; façades facing the road within 45° count (interpretation).'], inputs, 'INTERPRETATION'), 'INTERPRETATION', inputs, cites);
+  return mk('bma_frontage_facade', title, status, required, `${fmt(front, 1)} m within 20 m; ${fmt(openFront, 1)} m behind a ≥ ${deep} m front space; perimeter ${fmt(P, 1)} m`, statusReasons(status, reasons, inputs, 'INTERPRETATION'), 'INTERPRETATION', inputs, cites);
 }
 
 export { verdictOf };
