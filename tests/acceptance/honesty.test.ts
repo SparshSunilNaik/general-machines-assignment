@@ -162,13 +162,26 @@ describe('disabled envelope rules (what-if toggles)', () => {
   });
 
   it.each([
-    ['road_setback', 'low_rise'],
     ['height_plane_2to1', 'high_rise'],
     ['highrise_6m', 'high_rise'],
   ] as const)('%s off visibly enlarges the %s envelope on Soi 22', (rule, regime) => {
     const on = runInput(SOI22_SURVEYED_INPUT);
     const off = runInput(withRules(SOI22_SURVEYED_INPUT, { [rule]: false }));
     expect(off.envelopes![regime].geometricCapacityM2).toBeGreaterThan(on.envelopes![regime].geometricCapacityM2 + 1);
+  });
+
+  // On Soi 22 (ROW 11 m) the road setback is W/10 = 1.1 m, which is dominated by the building-level BMA
+  // all-round 2 m (building > 15 m) — so switching it off legitimately changes nothing there. Height-dependent
+  // distances apply to the whole building at its height, not storey by storey (a 22.5 m building cannot put its
+  // ground floor 1.1 m from the road). Assert the road setback's effect where it binds: a 6 m soi ⇒ 6 − 3 = 3 m > 2 m.
+  it('road_setback off visibly enlarges the low_rise envelope on a 6 m soi (where it binds)', () => {
+    const base: EngineInput = {
+      ...SOI22_SURVEYED_INPUT,
+      frontages: [{ ...SOI22_SURVEYED_INPUT.frontages[0]!, rowWidthM: { min: 6, max: 6 } }],
+    };
+    const on = runInput(base);
+    const off = runInput(withRules(base, { road_setback: false }));
+    expect(off.envelopes!.low_rise.geometricCapacityM2).toBeGreaterThan(on.envelopes!.low_rise.geometricCapacityM2 + 1);
   });
 
   it('every enabled rule that removes area reports it per storey (removedByRuleM2) and as a ground rule layer', () => {
