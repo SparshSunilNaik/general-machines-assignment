@@ -205,8 +205,9 @@ function Legend() {
   const ruleLayers = useApp((s) => s.ruleLayers);
   const layers = useApp((s) => s.layers);
   const visibleRules = ENVELOPE_RULE_ORDER.filter((id) => ruleLayers[id]);
-  // Collapsed by default on short or narrow viewports so it never hides the plot.
-  const [open] = useState(() => typeof window === 'undefined' || (window.innerHeight >= 760 && window.innerWidth >= 900));
+  // Collapsed by default: an open legend over the map intercepts drawing clicks on ordinary laptop screens
+  // (found by the e2e suite at 1366×768 — vertices were silently lost). Users open it when they need it.
+  const [open] = useState(false);
   return (
     <details className="glass legend disclosure" open={open}>
       <summary>

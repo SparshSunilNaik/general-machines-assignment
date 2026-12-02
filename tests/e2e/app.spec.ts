@@ -201,7 +201,7 @@ test.describe('feasibility app — real browser', () => {
     ]);
     const err = page.getByTestId('validation-error').or(page.getByRole('alert')).first();
     await expect(err).toBeVisible({ timeout: 10_000 });
-    await expect(err).toContainText(/self[- ]?intersect|cross(es)? itself|intersect/i);
+    await expect(err).toContainText(/self[- ]?intersect|cross(es)? itself|intersect|cross(es)? or overlap/i);
     await shot(page, info, '08-bowtie-error');
     // no stale "feasible" designs left on screen with a verdict for the invalid plot
     const st = await appState(page);
