@@ -8,5 +8,7 @@ export default defineConfig({
   test: {
     include: ['src/**/*.test.ts', 'tests/acceptance/**/*.test.ts'],
     environment: 'node',
+    // Files run one at a time so the timing budgets measure the engine, not CPU contention between files.
+    fileParallelism: false,
   },
 });
