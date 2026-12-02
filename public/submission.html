@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Application — Sparsh Sunil Naik · General Machines</title>
+<meta name="description" content="Founding Team Engineer (Generalist) application: Bangkok plot feasibility tool — live link, repository, one-pager, transcripts, setup, best project, about." />
+<meta name="robots" content="noindex" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Thai:wght@400;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #fbfaf7; --surface: #ffffff; --ink: #1b1a17; --ink-2: #4a4740; --ink-3: #77736a;
+    --rule: #e4e0d7; --accent: #1d4ed8; --accent-soft: #e8eefc;
+    --ok: #166534; --ok-bg: #e7f4ea; --warn: #92400e; --warn-bg: #fdf3e2; --todo: #6d28d9; --todo-bg: #f3effd;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sans: "Inter", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --paper: #121211; --surface: #1a1a18; --ink: #ecebe7; --ink-2: #c3c0b8; --ink-3: #8f8b82;
+      --rule: #2d2c29; --accent: #8fb0ff; --accent-soft: #1c2540;
+      --ok: #86d39a; --ok-bg: #13281a; --warn: #f2c27a; --warn-bg: #2c2210; --todo: #c4b0ff; --todo-bg: #221a3a;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 24px; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 15.5px/1.62 var(--sans); font-feature-settings: "tnum" 1, "cv11" 1; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  code, .mono { font-family: var(--mono); font-size: 0.86em; }
+  .layout { display: grid; grid-template-columns: 240px minmax(0, 780px); gap: 56px; max-width: 1120px; margin: 0 auto; padding: 48px 32px 96px; }
+  nav.toc { position: sticky; top: 32px; align-self: start; font-size: 13.5px; }
+  nav.toc .brand { font-weight: 600; letter-spacing: .02em; margin-bottom: 4px; }
+  nav.toc .sub { color: var(--ink-3); margin-bottom: 20px; }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rule); }
+  nav.toc li a { display: flex; gap: 10px; padding: 6px 12px; color: var(--ink-2); text-decoration: none; border-left: 2px solid transparent; margin-left: -1px; }
+  nav.toc li a .n { color: var(--ink-3); font-family: var(--mono); font-size: 12px; padding-top: 1px; }
+  nav.toc li a:hover { color: var(--ink); }
+  nav.toc li a.active { color: var(--ink); border-left-color: var(--accent); font-weight: 500; }
+  nav.toc .actions { margin-top: 24px; display: grid; gap: 8px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink); font: 500 13.5px var(--sans); text-decoration: none; cursor: pointer; }
+  .btn:hover { border-color: var(--ink-3); }
+  .btn.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .btn:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  header.doc { border-bottom: 1px solid var(--rule); padding-bottom: 28px; margin-bottom: 8px; }
+  .eyebrow { font: 500 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  h1 { font-size: 34px; line-height: 1.18; letter-spacing: -0.02em; margin: 10px 0 10px; font-weight: 700; }
+  .lede { font-size: 17px; color: var(--ink-2); margin: 0 0 18px; max-width: 62ch; }
+  .meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 22px 0 0; }
+  .meta div { background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; padding: 10px 14px; }
+  .meta dt { font-size: 12px; color: var(--ink-3); }
+  .meta dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+  .draft { margin-top: 18px; padding: 10px 14px; border-radius: 10px; background: var(--todo-bg); color: var(--todo); font-size: 13.5px; border: 1px dashed currentColor; }
+  section.part { padding-top: 40px; margin-top: 8px; border-top: 1px solid var(--rule); }
+  section.part:first-of-type { border-top: 0; }
+  h2 { font-size: 23px; letter-spacing: -0.01em; margin: 0 0 6px; display: flex; gap: 14px; align-items: baseline; }
+  h2 .n { font: 500 14px var(--mono); color: var(--accent); min-width: 22px; }
+  .what { color: var(--ink-3); font-size: 13.5px; margin: 0 0 18px 36px; }
+  h3 { font-size: 16.5px; margin: 26px 0 8px; }
+  p { margin: 0 0 12px; }
+  .biglink { display: block; font: 600 18px var(--sans); padding: 16px 18px; border: 1px solid var(--rule); border-radius: 12px; background: var(--surface); text-decoration: none; overflow-wrap: anywhere; }
+  .biglink small { display: block; color: var(--ink-3); font-weight: 400; font-size: 13px; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14px; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
+  th { font-weight: 600; font-size: 12.5px; color: var(--ink-2); background: color-mix(in srgb, var(--surface) 80%, var(--rule)); }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-family: var(--mono); font-size: 13px; white-space: nowrap; }
+  ol.steps, ul.tight { margin: 6px 0 14px; padding-left: 20px; }
+  ol.steps li, ul.tight li { margin: 4px 0; }
+  .tag { display: inline-block; font: 500 11.5px var(--mono); padding: 1px 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--ink-2); white-space: nowrap; }
+  .tag.ok { color: var(--ok); background: var(--ok-bg); border-color: transparent; }
+  .tag.warn { color: var(--warn); background: var(--warn-bg); border-color: transparent; }
+  .placeholder { border: 1.5px dashed var(--todo); background: var(--todo-bg); color: var(--todo); border-radius: 10px; padding: 14px 16px; margin: 8px 0 14px; font-size: 14px; }
+  .placeholder b { display: block; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 4px; }
+  .note { border-left: 3px solid var(--rule); padding: 2px 0 2px 14px; color: var(--ink-2); font-size: 14px; margin: 10px 0 16px; }
+  footer.doc { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--rule); color: var(--ink-3); font-size: 12.5px; }
+  .mobile-actions { display: none; }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 24px 16px 72px; }
+    nav.toc { position: static; margin-bottom: 8px; }
+    nav.toc ol, nav.toc .sub, nav.toc .brand { display: none; }
+    nav.toc .actions { margin: 0 0 16px; grid-template-columns: 1fr 1fr 1fr; }
+    h1 { font-size: 27px; }
+    .meta { grid-template-columns: 1fr; }
+    .what { margin-left: 0; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print {
+    @page { size: A4; margin: 16mm 15mm; }
+    :root { --paper: #fff; --surface: #fff; --ink: #000; --ink-2: #222; --ink-3: #555; --rule: #ccc; --accent: #0b3aa8; }
+    body { font-size: 10.5pt; line-height: 1.45; background: #fff; }
+    .layout { display: block; padding: 0; max-width: none; }
+    nav.toc, .no-print { display: none !important; }
+    section.part { break-inside: auto; padding-top: 14pt; }
+    h2, h3 { break-after: avoid; }
+    table, .biglink, .placeholder, .meta div { break-inside: avoid; }
+    a { color: #0b3aa8; text-decoration: none; }
+    a[href^="http"]:not(.biglink)::after { content: " ⟨" attr(href) "⟩"; font-size: 8pt; color: #555; word-break: break-all; }
+    .draft { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+  <nav class="toc" aria-label="Sections">
+    <div class="brand">Application</div>
+    <div class="sub">General Machines · Founding Team Engineer</div>
+    <ol>
+      <li><a href="#live"><span class="n">1</span>Live link</a></li>
+      <li><a href="#repo"><span class="n">2</span>Repo</a></li>
+      <li><a href="#one-pager"><span class="n">3</span>One-pager</a></li>
+      <li><a href="#transcripts"><span class="n">4</span>Transcripts</a></li>
+      <li><a href="#setup"><span class="n">5</span>Your setup</a></li>
+      <li><a href="#best-project"><span class="n">6</span>Your best project</a></li>
+      <li><a href="#about"><span class="n">7</span>About you</a></li>
+    </ol>
+    <div class="actions no-print">
+      <a class="btn primary" href="https://general-machines-assignment-tau.vercel.app/">Open the tool</a>
+      <a class="btn" href="https://github.com/SparshSunilNaik/general-machines-assignment">Repository</a>
+      <button class="btn" type="button" onclick="window.print()">Save as PDF</button>
+    </div>
+  </nav>
+
+  <main>
+    <header class="doc">
+      <div class="eyebrow">General Machines · Founding Team Engineer, Generalist</div>
+      <h1>Sparsh Sunil Naik — Bangkok plot feasibility tool</h1>
+      <p class="lede">Draw a plot on a real map of Sukhumvit, Bangkok (zone ย.10), set the road and a building type, and see the rules that apply, the allowed 3D envelope on the real site, and three concept designs — each independently checked against the law, with sources.</p>
+      <dl class="meta">
+        <div><dt>Live tool</dt><dd><a href="https://general-machines-assignment-tau.vercel.app/">general-machines-assignment-tau.vercel.app</a></dd></div>
+        <div><dt>Repository</dt><dd><a href="https://github.com/SparshSunilNaik/general-machines-assignment">github.com/SparshSunilNaik/general-machines-assignment</a></dd></div>
+        <div><dt>Rules as of</dt><dd>2 Dec 2026 · Bangkok Comprehensive Plan B.E. 2556</dd></div>
+      </dl>
+      <div class="draft no-print" role="note"><strong>Draft.</strong> Sections marked “Applicant’s own words” are placeholders awaiting the applicant’s text. All links on this page are public.</div>
+    </header>
+
+    <section class="part" id="live" aria-labelledby="h-live">
+      <h2 id="h-live"><span class="n">1</span>Live link</h2>
+      <p class="what">The tool, open to anyone with the link.</p>
+      <a class="biglink" href="https://general-machines-assignment-tau.vercel.app/">https://general-machines-assignment-tau.vercel.app/<small>No sign-in. Works on a normal laptop; best at ≥ 1280 px wide (phone layout available).</small></a>
+      <h3>What to try (about 2 minutes)</h3>
+      <ol class="steps">
+        <li>It opens on a real vacant plot on <strong>Soi Sukhumvit 22</strong> (zone ย.10-7). Drag any corner of the plot — rules, envelope, designs and checks update live without a reload.</li>
+        <li>Switch <strong>Low-rise &lt; 23 m ↔ High-rise</strong> above the map: different legal regimes, different envelopes.</li>
+        <li>Switch <strong>Condominium / Hotel / Office</strong> in the left panel: use permission, parking, open space and EIA thresholds change.</li>
+        <li>High-rise designs show <span class="tag">UNRESOLVED</span> on access: Soi 22’s right-of-way comes from indicative BMA GIS (9.5–12.5 m), which straddles the 10 m legal minimum. Set the source to <em>Surveyed</em> and tick <em>Route verified</em> to resolve it.</li>
+        <li>Click <strong>Draw new plot</strong> and draw any shape (concave works; a self-crossing outline is rejected and the crossing edge is highlighted).</li>
+        <li>Expand any check to see required vs provided values, the inputs used and their sources, and the Thai legal text with a link.</li>
+      </ol>
+    </section>
+
+    <section class="part" id="repo" aria-labelledby="h-repo">
+      <h2 id="h-repo"><span class="n">2</span>Repo</h2>
+      <p class="what">The code.</p>
+      <a class="biglink" href="https://github.com/SparshSunilNaik/general-machines-assignment">https://github.com/SparshSunilNaik/general-machines-assignment<small>Public. React + TypeScript (strict) + Vite · MapLibre GL · terra-draw · three.js · pure-TS engine in a Web Worker.</small></a>
+      <h3>Where to look</h3>
+      <table>
+        <thead><tr><th>Document</th><th>What it holds</th></tr></thead>
+        <tbody>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment#readme">README</a></td><td>What it does, how it works, how to run and test, limitations, data licences</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/docs/RESEARCH.md">RESEARCH.md</a></td><td>Legal status of the plan; every rule with Thai text, clause, URL and confidence tag; data sources; demo plot; corrections made during research</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/docs/DECISIONS.md">DECISIONS.md</a></td><td>29 legal/modelling decisions and 8 stack decisions, each with its reason</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/docs/RISKS.md">RISKS.md</a></td><td>15 places a calculation could be wrong, and what the tool shows when unsure</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/docs/PERFORMANCE.md">PERFORMANCE.md</a></td><td>Measured frame rate and recompute times</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/docs/test-evidence-2026-12-03.log">test-evidence log</a></td><td>Full test run (typecheck, unit/acceptance, build, real-browser)</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/tree/main/src/contracts">src/contracts</a> · <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/spec/rules-spec.ts">spec/rules-spec.ts</a></td><td>Typed engine/map contracts and the rules specification</td></tr>
+          <tr><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/tree/main/docs/research-notes">docs/research-notes</a></td><td>Raw research notes and the scripts used to verify claims against live official services</td></tr>
+        </tbody>
+      </table>
+      <h3>Verification at a glance (3 Dec 2026)</h3>
+      <table>
+        <thead><tr><th>Check</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td>Unit, property and black-box acceptance tests (Vitest)</td><td class="num">545 / 545 <span class="tag ok">pass</span></td></tr>
+          <tr><td>Real-browser end-to-end + performance (Playwright, Chromium)</td><td class="num">13 / 13 <span class="tag ok">pass</span></td></tr>
+          <tr><td>Recompute after an edit (engine in Web Worker)</td><td class="num">≈ 20–30 ms</td></tr>
+          <tr><td>Frame rate while dragging a plot vertex (Apple M4 GPU)</td><td class="num">60 fps median</td></tr>
+          <tr><td>Strict TypeScript typecheck · production build</td><td class="num"><span class="tag ok">clean</span></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="part" id="one-pager" aria-labelledby="h-one">
+      <h2 id="h-one"><span class="n">3</span>One-pager</h2>
+      <p class="what">The write-up.</p>
+      <h3>1. What I understood</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>2. What I did, and why</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>3. Technical decisions, and why</h3>
+      <p class="note">The stack, how the allowed space is worked out, where the site data comes from, and how it stays smooth.</p>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>4. What’s still wrong, and what I’d do next</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+    </section>
+
+    <section class="part" id="transcripts" aria-labelledby="h-tr">
+      <h2 id="h-tr"><span class="n">4</span>Transcripts</h2>
+      <p class="what">The first AI sessions — from connecting to the MCP server and starting the assignment, through research and planning.</p>
+      <h3>What the AI missed, how I knew, and how I researched it</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>Short note to be written by the applicant.</div>
+      <h3>Links</h3>
+      <table>
+        <thead><tr><th>#</th><th>Transcript</th><th>Read</th></tr></thead>
+        <tbody>
+          <tr><td class="num">1</td><td><strong>Session 1</strong> — connecting to the hiring MCP server, reading the brief, starting the 48-hour clock, research, verification against official sources, planning (architecture, decisions, risks, typed rules spec). Ends where implementation began.</td><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/transcripts/01-main-session-research-and-planning/session.md">rendered</a> · <a href="https://github.com/SparshSunilNaik/general-machines-assignment/tree/main/transcripts/01-main-session-research-and-planning">JSONL</a></td></tr>
+          <tr><td class="num">2</td><td><strong>Research subagents</strong> launched from session 1, in parallel: (A) Bangkok Comprehensive Plan status and zone rules, (B) building-control law — MR55, MR33, BMA 2544, (C) site data and demo plots, (D) a web fetch of MR33.</td><td><a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/transcripts/02-research-subagents/agent-A-city-plan.md">A</a> · <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/transcripts/02-research-subagents/agent-B-building-control.md">B</a> · <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/transcripts/02-research-subagents/agent-C-site-data.md">C</a> · <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/transcripts/02-research-subagents/agent-D-web-fetch-mr33.md">D</a> · <a href="https://github.com/SparshSunilNaik/general-machines-assignment/tree/main/transcripts/02-research-subagents">JSONL</a></td></tr>
+        </tbody>
+      </table>
+      <p class="note"><strong>Disclosure.</strong> These are public-safe copies, not the unedited originals: the hiring access key and personal email addresses were replaced; nothing else was changed. Every substitution and the SHA-256 of each original are listed in <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/transcripts/REDACTIONS.md">REDACTIONS.md</a>; the originals are kept privately and can be shared on request. Session 1 continued, in the same Claude Code session, into implementation; that coding part is not included, as the brief asks.</p>
+    </section>
+
+    <section class="part" id="setup" aria-labelledby="h-setup">
+      <h2 id="h-setup"><span class="n">5</span>Your setup</h2>
+      <p class="what">Six short answers, with real tools and real numbers.</p>
+      <h3>1. What tools, models and agents do you use day to day, and for what?</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>2. How do you run them? Parallel sessions, rules files, skills, MCP servers, automations.</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>3. Roughly how many tokens, or how much money, do you spend a month?</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>4. What’s the most ambitious thing you’ve built mostly with AI? Where did the AI break?</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant (with a link).</div>
+      <h3>5. How do you get up to speed on a codebase or domain you’ve never seen?</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <h3>6. Have you worked with 3D, vision, diffusion, local or open-source models? Say what you did.</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+    </section>
+
+    <section class="part" id="best-project" aria-labelledby="h-best">
+      <h2 id="h-best"><span class="n">6</span>Your best project</h2>
+      <p class="what">The most complete project owned end to end, and which parts were mine.</p>
+      <h3>COBOT</h3>
+      <div class="placeholder"><b>Pending — link and one line from the applicant</b>Link to COBOT, and one line on which parts were the applicant’s.</div>
+    </section>
+
+    <section class="part" id="about" aria-labelledby="h-about">
+      <h2 id="h-about"><span class="n">7</span>About you</h2>
+      <p class="what">A short intro and links.</p>
+      <h3>Who I am</h3>
+      <div class="placeholder"><b>Applicant’s own words — pending</b>A few lines on what I have done so far and what I am doing now.</div>
+      <h3>Links</h3>
+      <table>
+        <tbody>
+          <tr><td>Résumé</td><td><span class="tag warn">pending</span></td></tr>
+          <tr><td>LinkedIn</td><td><span class="tag warn">pending</span></td></tr>
+          <tr><td>GitHub</td><td><a href="https://github.com/SparshSunilNaik">github.com/SparshSunilNaik</a></td></tr>
+          <tr><td>Portfolio</td><td><span class="tag">optional</span></td></tr>
+        </tbody>
+      </table>
+      <h3>Projects</h3>
+      <table>
+        <tbody>
+          <tr><td>COBOT</td><td><span class="tag warn">link pending</span></td></tr>
+          <tr><td>Universal Brain — MCP / AI memory infrastructure</td><td><span class="tag warn">link pending</span></td></tr>
+        </tbody>
+      </table>
+      <h3>Anything else</h3>
+      <div class="placeholder"><b>Optional</b>Anything the applicant would like General Machines to know.</div>
+    </section>
+
+    <footer class="doc">Submission document for the General Machines Founding Team Engineer (Generalist) assignment. Hosted with the tool at <span class="mono">/submission</span>; source: <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/public/submission.html">public/submission.html</a>. Map data © OpenStreetMap contributors; zoning and road data: BMA City Planning Department.</footer>
+  </main>
+</div>
+<script>
+  // Highlight the section in view (no dependencies; harmless if unsupported).
+  (function () {
+    var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc li a'));
+    if (!('IntersectionObserver' in window) || !links.length) return;
+    var byId = {}; links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { links.forEach(function (a) { a.classList.remove('active'); }); var a = byId[e.target.id]; if (a) a.classList.add('active'); }
+      });
+    }, { rootMargin: '-35% 0px -60% 0px' });
+    Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) io.observe(s); });
+  })();
+</script>
+</body>
+</html>
