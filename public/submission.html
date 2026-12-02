@@ -187,21 +187,35 @@
       <h2 id="h-one"><span class="n">3</span>One-pager</h2>
       <p class="what">The write-up.</p>
       <h3>1. What I understood</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>The problem wasn’t simply to visualize a building. It was to help a developer understand what could legally and physically be built on a real Bangkok plot before hiring an architect.</p>
+      <p>That meant combining fragmented Thai regulations, imperfect geographic data, computational geometry and building design into one interactive tool. Accuracy mattered more than producing an impressive-looking model.</p>
       <h3>2. What I did, and why</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>I built a browser-based feasibility tool focused on Bangkok’s ย.10 residential zone.</p>
+      <p>Users can draw irregular plots on a real map, select their road frontage and building type, explore the permitted 3D building envelope and compare three building designs.</p>
+      <p>I deliberately separated geometric constraints from regulatory compliance. A building fitting inside the envelope doesn’t automatically mean it satisfies FAR, open-space, parking or access requirements.</p>
+      <p>Unverified information produces conditional or unresolved results rather than false certainty.</p>
       <h3>3. Technical decisions, and why</h3>
-      <p class="note">The stack, how the allowed space is worked out, where the site data comes from, and how it stays smooth.</p>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>I used React, TypeScript, MapLibre and Three.js for an interactive experience without requiring installation.</p>
+      <p>A dedicated Web Worker handles the geometry and rules engine, keeping interactions responsive. Geographic coordinates are projected into a metric coordinate system before area and setback calculations.</p>
+      <p>Official Bangkok GIS data and OpenStreetMap provide zoning, roads and surrounding buildings. Critical data is bundled with the application so calculations don’t depend on external services being available.</p>
+      <p>Property-based tests and an independent calculation oracle verify geometry. The application passes 545 unit and acceptance tests and 16 browser tests, with approximately 20–30 ms recomputation.</p>
       <h3>4. What’s still wrong, and what I’d do next</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>The tool covers one Bangkok zone, not the entire city. Some neighbouring building heights are estimated, parking is calculated by required area rather than physical stall layout, and basements are excluded.</p>
+      <p>Some legal interpretations and road-width measurements require professional verification.</p>
+      <p>Next, I would add more zones, cadastral boundary integration, accurate parking layouts, basement modelling and additional regulatory coverage.</p>
+      <p>This is a feasibility tool, not a substitute for a licensed architect or an official building permit review.</p>
     </section>
 
     <section class="part" id="transcripts" aria-labelledby="h-tr">
       <h2 id="h-tr"><span class="n">4</span>Transcripts</h2>
       <p class="what">The first AI sessions — from connecting to the MCP server and starting the assignment, through research and planning.</p>
       <h3>What the AI missed, how I knew, and how I researched it</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>Short note to be written by the applicant.</div>
+      <p>AI agents accelerated the research and implementation, but I didn’t treat their outputs as authoritative.</p>
+      <p>Early research assumed much of the Sukhumvit corridor was commercially zoned. Checking Bangkok’s official GIS revealed that the selected area primarily belonged to the ย.10 residential zone.</p>
+      <p>Another important distinction was road width. OpenStreetMap describes the physical carriageway, whereas the relevant regulations use legal road boundaries. Using the wrong measurement would produce an incorrect building envelope.</p>
+      <p>During implementation, property-based tests exposed polygon-clipping operations that returned incorrect geometry without throwing errors. We introduced independent calculations, plausibility checks and additional containment tests.</p>
+      <p>We also discovered that verifying road frontage wasn’t equivalent to verifying the entire access route.</p>
+      <p>These findings reinforced my approach: use AI for speed and exploration, but validate critical assumptions against primary sources and independent tests.</p>
       <h3>Links</h3>
       <table>
         <thead><tr><th>#</th><th>Transcript</th><th>Read</th></tr></thead>
@@ -217,49 +231,68 @@
       <h2 id="h-setup"><span class="n">5</span>Your setup</h2>
       <p class="what">Six short answers, with real tools and real numbers.</p>
       <h3>1. What tools, models and agents do you use day to day, and for what?</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>I regularly use Claude Code, Codex, OpenCode and ChatGPT for software engineering, research, debugging and technical planning. I also experiment with local models through Ollama.</p>
       <h3>2. How do you run them? Parallel sessions, rules files, skills, MCP servers, automations.</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>My primary development machine is a MacBook Air M4 with 24 GB unified memory.</p>
+      <p>I work primarily through terminal-based coding agents, GitHub repositories, automated tests and browser-based verification.</p>
+      <p>For heavier workloads, I have access to an NVIDIA GPU workstation.</p>
+      <p>I use parallel agents when tasks have clear boundaries and review their combined outputs.</p>
       <h3>3. Roughly how many tokens, or how much money, do you spend a month?</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <div class="placeholder"><b>Pending — applicant’s figure</b>Actual monthly spend to be supplied by the applicant.</div>
       <h3>4. What’s the most ambitious thing you’ve built mostly with AI? Where did the AI break?</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant (with a link).</div>
+      <p>Universal Brain is one of my most ambitious projects (<a href="https://drive.google.com/file/d/1puNpp5uQX2c9POAjGTdIDLMDu0DmWl46/view?usp=drive_link">demonstration video</a>).</p>
+      <p>I built persistent memory infrastructure enabling multiple AI assistants to share context through MCP, hybrid retrieval and a local database.</p>
+      <p>One challenge was that retrieval approaches I expected to perform best did not always win in evaluation.</p>
+      <p>I built a benchmark with 60 memories and 30 queries, compared lexical, semantic and hybrid retrieval, and adjusted my conclusions based on measured results.</p>
       <h3>5. How do you get up to speed on a codebase or domain you’ve never seen?</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>I start by understanding the problem and its constraints, then build the smallest working implementation.</p>
+      <p>I read primary documentation, examine existing implementations, test uncertain assumptions and progressively expand the system.</p>
+      <p>I use AI agents to accelerate exploration, but rely on reproducible tests and direct observation to establish whether something actually works.</p>
       <h3>6. Have you worked with 3D, vision, diffusion, local or open-source models? Say what you did.</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>To be written by the applicant.</div>
+      <p>I’ve built an interactive 3D shared apartment using web-based rendering and a vision-language robotics system combining YOLO and multimodal models.</p>
+      <p>I’ve also worked on ESP32-S3 smart glasses incorporating object detection and experimented with local language and vision models through Ollama.</p>
+      <p>My strongest experience is in 3D application development, computer vision and local-model integration.</p>
+      <p>I have less direct experience training diffusion models.</p>
     </section>
 
     <section class="part" id="best-project" aria-labelledby="h-best">
       <h2 id="h-best"><span class="n">6</span>Your best project</h2>
       <p class="what">The most complete project owned end to end, and which parts were mine.</p>
-      <h3>COBOT</h3>
-      <div class="placeholder"><b>Pending — link and one line from the applicant</b>Link to COBOT, and one line on which parts were the applicant’s.</div>
+      <h3>Universal Brain — persistent memory infrastructure for AI agents</h3>
+      <a class="biglink" href="https://drive.google.com/file/d/1puNpp5uQX2c9POAjGTdIDLMDu0DmWl46/view?usp=drive_link">Demonstration video (Google Drive)<small>A video demonstration of the concept and capabilities — not source code or a live application. The repository is not publicly available.</small></a>
+      <p style="margin-top:14px">I built Universal Brain to solve a problem I repeatedly encountered: AI assistants losing important context between conversations and applications.</p>
+      <p>It’s a local-first memory infrastructure using Python, SQLite, FTS5, sqlite-vec, semantic embeddings and MCP.</p>
+      <p>It enables different AI assistants to access shared persistent memory, with hybrid retrieval, memory lifecycle management, version history, review-first capture, backups and recovery.</p>
+      <p><strong>Which parts were mine:</strong> I designed the architecture, retrieval infrastructure, evaluation approach and AI-client integrations, using AI coding tools to accelerate implementation and testing.</p>
+      <p>The system was evaluated using 60 memories and 30 queries. Semantic retrieval achieved 96.7% Recall@1, and all three tested retrieval approaches achieved 100% Recall@3 and Recall@5.</p>
+      <p>The main engineering challenge was designing reliable retrieval and memory management across multiple AI clients while maintaining a lightweight, local-first architecture.</p>
     </section>
 
     <section class="part" id="about" aria-labelledby="h-about">
       <h2 id="h-about"><span class="n">7</span>About you</h2>
       <p class="what">A short intro and links.</p>
       <h3>Who I am</h3>
-      <div class="placeholder"><b>Applicant’s own words — pending</b>A few lines on what I have done so far and what I am doing now.</div>
+      <p>I’m Sparsh Sunil Naik, a final-year Computer Science Engineering student specializing in AI at KLE Technological University.</p>
+      <p>I enjoy building across different engineering domains, particularly AI agents, backend infrastructure, robotics, computer vision and interactive 3D applications.</p>
+      <p>I’ve worked on systems ranging from an academic platform used by hundreds of students to persistent memory infrastructure for AI assistants.</p>
+      <p>I’m especially interested in General Machines because I enjoy working on unfamiliar, ambiguous problems and turning ideas into functional products.</p>
+      <p>I care about engineering depth, but I care just as much about whether something actually works for the people using it.</p>
       <h3>Links</h3>
       <table>
         <tbody>
-          <tr><td>Résumé</td><td><span class="tag warn">pending</span></td></tr>
-          <tr><td>LinkedIn</td><td><span class="tag warn">pending</span></td></tr>
+          <tr><td>Résumé</td><td data-pending="resume"><span class="tag warn">pending</span></td></tr>
+          <tr><td>LinkedIn</td><td data-pending="linkedin"><span class="tag warn">pending</span></td></tr>
           <tr><td>GitHub</td><td><a href="https://github.com/SparshSunilNaik">github.com/SparshSunilNaik</a></td></tr>
-          <tr><td>Portfolio</td><td><span class="tag">optional</span></td></tr>
+          <tr><td>Universal Brain</td><td><a href="https://drive.google.com/file/d/1puNpp5uQX2c9POAjGTdIDLMDu0DmWl46/view?usp=drive_link">Demonstration video</a> <span class="tag">video</span></td></tr>
         </tbody>
       </table>
       <h3>Projects</h3>
-      <table>
-        <tbody>
-          <tr><td>COBOT</td><td><span class="tag warn">link pending</span></td></tr>
-          <tr><td>Universal Brain — MCP / AI memory infrastructure</td><td><span class="tag warn">link pending</span></td></tr>
-        </tbody>
-      </table>
-      <h3>Anything else</h3>
-      <div class="placeholder"><b>Optional</b>Anything the applicant would like General Machines to know.</div>
+      <p><strong>COBOT</strong> — an AI-powered academic assessment platform deployed at KLE Technological University. Approximately 450 students across two university departments use it for monthly assessments. My contributions included backend engineering, AI integration, role-based access control, assessment workflows, retest management and testing. Its repository and application remain private because they contain sensitive institutional, student and faculty information; I can discuss the system’s architecture and engineering decisions in an interview without exposing confidential information.</p>
+      <ul class="tight">
+        <li><strong>EgoNav — vision-language-action robot:</strong> a vision-language robotics system combining YOLO and multimodal models.</li>
+        <li><strong>SmartGlass OS:</strong> ESP32-S3 smart glasses incorporating object detection.</li>
+        <li><strong>The Apartment:</strong> an interactive shared 3D environment using web-based rendering.</li>
+      </ul>
     </section>
 
     <footer class="doc">Submission document for the General Machines Founding Team Engineer (Generalist) assignment. Hosted with the tool at <span class="mono">/submission</span>; source: <a href="https://github.com/SparshSunilNaik/general-machines-assignment/blob/main/public/submission.html">public/submission.html</a>. Map data © OpenStreetMap contributors; zoning and road data: BMA City Planning Department.</footer>
