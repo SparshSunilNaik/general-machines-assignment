@@ -55,7 +55,7 @@ export function preparePlot(input: EngineInput): PreparedPlot {
   }
   for (let i = 0; i < raw.length; i++) {
     if (!isFiniteLngLat(raw[i])) {
-      issues.push({ code: 'MISSING_INPUT', severity: 'error', message: `Vertex ${i} is not a valid [lng, lat] coordinate.`, at: { vertex: i } });
+      issues.push({ code: 'MISSING_INPUT', severity: 'error', message: `Vertex ${i + 1} is not a valid [lng, lat] coordinate.`, at: { vertex: i } });
       return { model: null, issues };
     }
   }
@@ -72,7 +72,7 @@ export function preparePlot(input: EngineInput): PreparedPlot {
       issues.push({
         code: 'DUPLICATE_VERTEX',
         severity: 'warning',
-        message: `Vertex ${(i + 1) % n} duplicates vertex ${i}; the zero-length edge ${i} was removed.`,
+        message: `Vertex ${((i + 1) % n) + 1} duplicates vertex ${i + 1}; the zero-length edge ${i + 1} was removed.`,
         at: { vertex: (i + 1) % n, edge: i },
       });
   }
@@ -123,7 +123,7 @@ export function preparePlot(input: EngineInput): PreparedPlot {
           issues.push({
             code: 'SELF_INTERSECTION',
             severity: 'error',
-            message: `Plot edges ${ei} and ${ej} cross or overlap. Drag a vertex to untangle the outline.`,
+            message: `Plot edges ${ei + 1} and ${ej + 1} cross or overlap. Drag a vertex to untangle the outline.`,
             at: { edge: ei },
           });
         }
@@ -174,11 +174,11 @@ export function validateFrontages(input: EngineInput, plot: PlotModel): { issues
   for (const f of input.frontages ?? []) {
     const idx = f.edgeIndex;
     if (!Number.isInteger(idx) || idx < 0 || idx >= plot.nOrig) {
-      issues.push({ code: 'BAD_FRONTAGE_EDGE', severity: 'error', message: `Frontage edge ${idx} does not exist (the plot has ${plot.nOrig} edges).` });
+      issues.push({ code: 'BAD_FRONTAGE_EDGE', severity: 'error', message: `Frontage edge ${idx + 1} does not exist (the plot has ${plot.nOrig} edges).` });
       continue;
     }
     if (!plot.edgeByOrig.has(idx)) {
-      issues.push({ code: 'BAD_FRONTAGE_EDGE', severity: 'error', message: `Frontage edge ${idx} has zero length.`, at: { edge: idx } });
+      issues.push({ code: 'BAD_FRONTAGE_EDGE', severity: 'error', message: `Frontage edge ${idx + 1} has zero length.`, at: { edge: idx } });
       continue;
     }
     const w = f.rowWidthM;
@@ -186,7 +186,7 @@ export function validateFrontages(input: EngineInput, plot: PlotModel): { issues
       issues.push({
         code: 'MISSING_INPUT',
         severity: 'error',
-        message: `Road width for frontage edge ${idx} must be an interval with 0 ≤ min ≤ max.`,
+        message: `Road width for frontage edge ${idx + 1} must be an interval with 0 ≤ min ≤ max.`,
         at: { edge: idx },
       });
       continue;
@@ -195,14 +195,14 @@ export function validateFrontages(input: EngineInput, plot: PlotModel): { issues
       const c = f.connector;
       const ok = (i: { min: number; max: number }) => Number.isFinite(i.min) && Number.isFinite(i.max) && i.min >= 0 && i.max >= i.min;
       if (!ok(c.rowWidthM) || !ok(c.continuousMinRowM)) {
-        issues.push({ code: 'MISSING_INPUT', severity: 'error', message: `Connector road widths for frontage edge ${idx} are invalid.`, at: { edge: idx } });
+        issues.push({ code: 'MISSING_INPUT', severity: 'error', message: `Connector road widths for frontage edge ${idx + 1} are invalid.`, at: { edge: idx } });
         continue;
       }
     }
     if (w.min === 0)
-      issues.push({ code: 'MISSING_INPUT', severity: 'warning', message: `Frontage edge ${idx} has a 0 m right-of-way; enter the legal ROW width.`, at: { edge: idx } });
+      issues.push({ code: 'MISSING_INPUT', severity: 'warning', message: `Frontage edge ${idx + 1} has a 0 m right-of-way; enter the legal ROW width.`, at: { edge: idx } });
     if (seen.has(idx)) {
-      issues.push({ code: 'BAD_FRONTAGE_EDGE', severity: 'warning', message: `Edge ${idx} is selected as a frontage twice; the first entry is used.`, at: { edge: idx } });
+      issues.push({ code: 'BAD_FRONTAGE_EDGE', severity: 'warning', message: `Edge ${idx + 1} is selected as a frontage twice; the first entry is used.`, at: { edge: idx } });
       continue;
     }
     seen.add(idx);

@@ -1,6 +1,6 @@
 import * as pc from 'polyclip-ts';
 import type { MPoly, Poly, Pt } from './types';
-import { dedupeRing, orientPoly, translateMPoly } from './polygon';
+import { dedupeRing, mpolyArea, orientPoly, translateMPoly } from './polygon';
 
 type PcRing = [number, number][];
 type PcMulti = PcRing[][];
@@ -49,38 +49,67 @@ function run(op: Op, a: PcMulti, rest: PcMulti[]): PcMulti {
 }
 
 /**
- * polyclip-ts occasionally throws "Unable to complete output ring" on near-degenerate input.
- * Retry with a tiny irrational translation (exactly undone afterwards) which perturbs the
- * floating-point snapping without changing the geometry beyond 1e-7 m.
+ * polyclip-ts (exact bignumber arithmetic by default) occasionally throws "Unable to complete output
+ * ring" on near-degenerate input: segments collinear to ~1e-9 m but not exactly. Retries: a tiny
+ * irrational translation (exactly undone afterwards), then polyclip's own snapping precision
+ * (eps 1e-9 to 1e-6 m, which merges such near-coincident points and segments). The precision is a
+ * module global, so it is set only for the duration of one synchronous call and always reset.
  */
+const ATTEMPTS: { dx: number; dy: number; eps?: number }[] = [
+  { dx: 0, dy: 0 },
+  { dx: 1.2345e-7, dy: 2.7183e-7 },
+  { dx: 0, dy: 0, eps: 1e-9 },
+  { dx: 0, dy: 0, eps: 1e-8 },
+  { dx: -3.1416e-7, dy: 1.4142e-7, eps: 1e-7 },
+  { dx: 0, dy: 0, eps: 1e-6 },
+  { dx: 5.7721e-6, dy: -6.931e-6, eps: 1e-6 },
+];
+
+function attempt(op: Op, a: MPoly, rest: MPoly[], dx: number, dy: number): MPoly {
+  const shift = dx !== 0 || dy !== 0;
+  const A = toPc(shift ? translateMPoly(a, dx, dy) : a);
+  const R = rest.map((g) => toPc(shift ? translateMPoly(g, dx, dy) : g)).filter((g) => g.length > 0);
+  let res: MPoly;
+  if (A.length === 0) {
+    if (op === 'union' && R.length > 0) {
+      const [first, ...more] = R;
+      res = fromPc(run('union', first!, more));
+    } else return [];
+  } else if (R.length === 0) res = fromPc(op === 'union' ? run('union', A, []) : A);
+  else res = fromPc(run(op, A, R));
+  const out = shift ? translateMPoly(res, -dx, -dy) : res;
+  if (!plausible(op, a, rest, out)) throw new Error(`implausible ${op} result (area check)`);
+  return out;
+}
+
+/**
+ * polyclip-ts can also return silently wrong output (e.g. a self-overlapping ring) on
+ * near-degenerate input. Reject results whose area is impossible for the operation.
+ */
+function plausible(op: Op, a: MPoly, rest: MPoly[], out: MPoly): boolean {
+  const A = mpolyArea(a);
+  const Rs = rest.map(mpolyArea);
+  const O = mpolyArea(out);
+  const tol = 1e-6 * Math.max(1, A, ...Rs) + 1e-6;
+  if (O < -tol) return false;
+  if (op === 'union') {
+    const all = [A, ...Rs];
+    return O >= Math.max(...all) - tol && O <= all.reduce((x, y) => x + y, 0) + tol;
+  }
+  if (op === 'intersection') return O <= Math.min(A, ...Rs) + tol;
+  return O <= A + tol && O >= A - Rs.reduce((x, y) => x + y, 0) - tol;
+}
+
 function safe(op: Op, a: MPoly, rest: MPoly[]): MPoly {
-  const shifts: [number, number][] = [
-    [0, 0],
-    [1.2345e-7, 2.7183e-7],
-    [-3.1416e-7, 1.4142e-7],
-    [5.7721e-6, -6.931e-6],
-  ];
   let lastErr: unknown;
-  for (const [dx, dy] of shifts) {
+  for (const { dx, dy, eps } of ATTEMPTS) {
     try {
-      const A = toPc(dx || dy ? translateMPoly(a, dx, dy) : a);
-      const R = rest.map((g) => toPc(dx || dy ? translateMPoly(g, dx, dy) : g)).filter((g) => g.length > 0);
-      if (A.length === 0) {
-        if (op === 'union' && R.length > 0) {
-          const [first, ...more] = R;
-          const res = fromPc(run('union', first!, more));
-          return dx || dy ? translateMPoly(res, -dx, -dy) : res;
-        }
-        return [];
-      }
-      if (R.length === 0) {
-        const res = fromPc(op === 'union' ? run('union', A, []) : A);
-        return dx || dy ? translateMPoly(res, -dx, -dy) : res;
-      }
-      const res = fromPc(run(op, A, R));
-      return dx || dy ? translateMPoly(res, -dx, -dy) : res;
+      if (eps) pc.setPrecision(eps);
+      return attempt(op, a, rest, dx, dy);
     } catch (e) {
       lastErr = e;
+    } finally {
+      if (eps) pc.setPrecision();
     }
   }
   throw new Error(`Polygon boolean ${op} failed after retries: ${String(lastErr)}`);
@@ -89,12 +118,32 @@ function safe(op: Op, a: MPoly, rest: MPoly[]): MPoly {
 export function union(...geoms: MPoly[]): MPoly {
   const [first, ...rest] = geoms;
   if (!first) return [];
-  return safe('union', first, rest);
+  try {
+    return safe('union', first, rest);
+  } catch (e) {
+    if (rest.length === 0) throw e;
+    // Fallback: fold pairwise (each step retried independently).
+    let acc = first;
+    for (const g of rest) acc = safe('union', acc, [g]);
+    return acc;
+  }
 }
 
 export function difference(a: MPoly, ...subtract: MPoly[]): MPoly {
   if (subtract.every((s) => s.length === 0)) return a.map((p) => p.map((r) => r.slice()));
-  return safe('difference', a, subtract);
+  try {
+    return safe('difference', a, subtract);
+  } catch (e) {
+    // Fallback: subtract one polygon at a time.
+    const parts = subtract.flat();
+    if (parts.length <= 1) throw e;
+    let acc = a;
+    for (const poly of parts) {
+      if (acc.length === 0) break;
+      acc = safe('difference', acc, [[poly]]);
+    }
+    return acc;
+  }
 }
 
 export function intersection(a: MPoly, ...others: MPoly[]): MPoly {

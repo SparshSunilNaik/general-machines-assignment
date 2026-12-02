@@ -5,7 +5,7 @@
  */
 import type { MPoly, Pt, Ring } from './types';
 import { clipRingHalfPlane, convexRingHalfPlanes, cross, dedupeRing, dropSlivers, ringSignedArea } from './polygon';
-import { difference, intersection, union } from './clip';
+import { difference, intersection } from './clip';
 
 export function isConvexCCW(r: Ring): boolean {
   const n = r.length;
@@ -45,8 +45,13 @@ export function clipToConvexFast(mp: MPoly, convex: Ring): MPoly {
 /** mp minus a set of line strips {|n·(p − a)| < s} (n unit). Strips given as [a, n, s]. */
 export function subtractStripsFast(mp: MPoly, strips: [Pt, Pt, number][], stripPolys: () => Ring[]): MPoly {
   if (!isConvexSet(mp)) {
-    const polys = stripPolys();
-    return dropSlivers(difference(mp, polys.length === 1 ? [[polys[0]!]] : union(...polys.map((q) => [[q]]))));
+    // subtract strips one at a time (unions of long overlapping strips are a polyclip weak spot)
+    let acc = mp;
+    for (const q of stripPolys()) {
+      if (acc.length === 0) break;
+      acc = difference(acc, [[q]]);
+    }
+    return dropSlivers(acc);
   }
   let pieces: Ring[] = mp.map((p) => p[0]!);
   for (const [a, n, s] of strips) {

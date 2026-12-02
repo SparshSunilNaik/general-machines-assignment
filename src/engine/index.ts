@@ -228,3 +228,38 @@ export const analyze: Analyze = (input, context) => {
     );
   }
 };
+
+/**
+ * Re-run the independent checker on an arbitrary (e.g. user-edited or mutated) design for the same
+ * input. Returns null if the input itself is invalid. Pure; used by tests and available to the UI.
+ */
+export function recheckDesign(
+  input: EngineInput,
+  context: EngineContext,
+  design: Pick<Design, 'id' | 'regime' | 'feasible' | 'storeys'> & { infeasibleReason?: string },
+): Pick<Design, 'metrics' | 'checks' | 'verdict'> | null {
+  const prep = preparePlot(input);
+  if (!prep.model) return null;
+  const plot = prep.model;
+  const fv = validateFrontages(input, plot);
+  if (fv.issues.some((i) => i.severity === 'error')) return null;
+  const enabledRaw = input.options?.enabledEnvelopeRules ?? ({} as Record<EnvelopeRuleId, boolean>);
+  const enabled = Object.fromEntries(RULE_IDS.map((r) => [r, enabledRaw[r] !== false])) as Record<EnvelopeRuleId, boolean>;
+  const summary = plotSummary(plot, input.plot.ring, input.plot.deedAreaM2);
+  const { metrics, checks } = checkDesign(
+    { id: design.id, regime: design.regime, feasible: design.feasible, storeys: design.storeys, ...(design.infeasibleReason ? { infeasibleReason: design.infeasibleReason } : {}) },
+    {
+      plot,
+      frontages: resolveFrontages(plot, fv.valid),
+      zoning: lookupZoning(plot, context),
+      station: stationDistance(plot, context),
+      input,
+      params: resolveDesignParams(input.buildingType, input.options?.designParams),
+      enabled,
+      rulesDisabled: RULE_IDS.filter((r) => !enabled[r]),
+      areaForFarM2: summary.areaForFarM2,
+      areaForFarSource: summary.areaForFarSource,
+    },
+  );
+  return { metrics, checks, verdict: verdictOf(checks) };
+}
