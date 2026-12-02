@@ -253,8 +253,8 @@ export function checkDesign(d: DesignUnderCheck, ctx: CheckerContext): { metrics
   const checks: CheckResult[] = [];
   const frontageInputs = (fs: ResolvedFrontage[]) =>
     fs.flatMap((f) => [
-      { name: `ROW width, edge ${f.input.edgeIndex} (${f.input.roadName})`, source: f.input.rowWidthSource },
-      { name: `Public road status, edge ${f.input.edgeIndex}`, source: f.input.isPublicSource },
+      { name: `ROW width, edge ${f.input.edgeIndex + 1} (${f.input.roadName})`, source: f.input.rowWidthSource },
+      { name: `Public road status, edge ${f.input.edgeIndex + 1}`, source: f.input.isPublicSource },
     ]);
 
   // ── zone split / rules disabled / deed: apply to every design ──
@@ -404,14 +404,14 @@ export function checkDesign(d: DesignUnderCheck, ctx: CheckerContext): { metrics
         const fb = f.isPublic && lenOk && corridor && gte(f.input.rowWidthM.max, T) && (!c || (gte(c.rowWidthM.max, T) && gte(c.continuousMinRowM.max, T)));
         w ||= fw;
         b ||= fb;
-        parts.push(`edge ${f.input.edgeIndex}: ${f.isPublic ? 'public' : 'private'}, ${fmt(f.edge.lengthM, 1)} m long, ROW ${fmt(f.input.rowWidthM.min, 2)}–${fmt(f.input.rowWidthM.max, 2)} m, building ${fmt(back, 1)} m back`);
-        if (!f.isPublic) reasons.push(`Edge ${f.input.edgeIndex} is not a public road.`);
-        if (!lenOk) reasons.push(`Edge ${f.input.edgeIndex} is ${fmt(f.edge.lengthM, 2)} m, shorter than 12 m.`);
+        parts.push(`edge ${f.input.edgeIndex + 1}: ${f.isPublic ? 'public' : 'private'}, ${fmt(f.edge.lengthM, 1)} m long, ROW ${fmt(f.input.rowWidthM.min, 2)}–${fmt(f.input.rowWidthM.max, 2)} m, building ${fmt(back, 1)} m back`);
+        if (!f.isPublic) reasons.push(`Edge ${f.input.edgeIndex + 1} is not a public road.`);
+        if (!lenOk) reasons.push(`Edge ${f.input.edgeIndex + 1} is ${fmt(f.edge.lengthM, 2)} m, shorter than 12 m.`);
         if (f.isPublic && !gte(f.input.rowWidthM.max, T)) reasons.push(`ROW ${fmt(f.input.rowWidthM.max, 2)} m < ${T} m.`);
         else if (f.isPublic && !gte(f.input.rowWidthM.min, T)) reasons.push(`ROW interval ${fmt(f.input.rowWidthM.min, 2)}–${fmt(f.input.rowWidthM.max, 2)} m straddles ${T} m; survey the ROW (D22).`);
-        if (!c) reasons.push(`No connector road entered for edge ${f.input.edgeIndex}; the route to another ≥ ${T} m public road is unknown.`);
+        if (!c) reasons.push(`No connector road entered for edge ${f.input.edgeIndex + 1}; the route to another ≥ ${T} m public road is unknown.`);
         else if (!gte(c.continuousMinRowM.min, T)) reasons.push(`Continuous ROW to ${c.name} may fall below ${T} m.`);
-        if (lenOk && !corridor) reasons.push(`Building is ${fmt(back, 2)} m from edge ${f.input.edgeIndex}; a 12 m clear access strip needs it set back (interpretation: ≥ 6 m).`);
+        if (lenOk && !corridor) reasons.push(`Building is ${fmt(back, 2)} m from edge ${f.input.edgeIndex + 1}; a 12 m clear access strip needs it set back (interpretation: ≥ 6 m).`);
       }
       reasons.push('The 12 m clear strip to the building is checked as frontage ≥ 12 m and building ≥ 6 m back (interpretation).');
       const status = checkStatus({ metInWorstCase: w, metInBestCase: b, decidable: true, ruleConfidence: 'INTERPRETATION', inputSources: inputs.map((i) => i.source) });
@@ -546,7 +546,7 @@ function containmentCheck(
         const r = req[i] ?? 0;
         if (r <= 0) return;
         const dd = regionSegDist(x.mp, e.a, e.b);
-        if (dd < r - 1e-4) problems.push(`Storey ${x.s.index} is ${dd.toFixed(2)} m from edge ${e.orig} (needs ${r.toFixed(2)} m).`);
+        if (dd < r - 1e-4) problems.push(`Storey ${x.s.index} is ${dd.toFixed(2)} m from edge ${e.orig + 1} (needs ${r.toFixed(2)} m).`);
       });
       if (x.s.index >= 0)
         for (const f of planes) {
@@ -554,22 +554,26 @@ function containmentCheck(
           const s = heightPlaneBandM(x.s.zTopM + p.parapetAndPlantM, W);
           if (s <= 0) continue;
           const n: Pt = [-f.edge.outward[0], -f.edge.outward[1]];
-          let lo = Infinity;
-          let hi = -Infinity;
-          for (const poly of x.mp) for (const v of poly[0] ?? []) {
-            const t = n[0] * (v[0] - f.edge.a[0]) + n[1] * (v[1] - f.edge.a[1]);
-            lo = Math.min(lo, t);
-            hi = Math.max(hi, t);
+          // per polygon part: a part that straddles the ROW line is at distance 0
+          let dd = Infinity;
+          for (const poly of x.mp) {
+            let lo = Infinity;
+            let hi = -Infinity;
+            for (const v of poly[0] ?? []) {
+              const t = n[0] * (v[0] - f.edge.a[0]) + n[1] * (v[1] - f.edge.a[1]);
+              lo = Math.min(lo, t);
+              hi = Math.max(hi, t);
+            }
+            dd = Math.min(dd, lo < 0 && hi > 0 ? 0 : Math.min(Math.abs(lo), Math.abs(hi)));
           }
-          const dd = lo < 0 && hi > 0 ? 0 : Math.min(Math.abs(lo), Math.abs(hi));
-          if (dd < s - 1e-4) problems.push(`Storey ${x.s.index} (top ${x.s.zTopM.toFixed(2)} m) is ${dd.toFixed(2)} m from the edge-${f.input.edgeIndex} ROW line; the 2:1 plane needs ${s.toFixed(2)} m.`);
+          if (dd < s - 1e-4) problems.push(`Storey ${x.s.index} (top ${x.s.zTopM.toFixed(2)} m) is ${dd.toFixed(2)} m from the edge-${f.input.edgeIndex + 1} ROW line; the 2:1 plane needs ${s.toFixed(2)} m.`);
         }
     }
     return problems;
   };
   const worst = evalCase(false);
   const bestP = worst.length ? evalCase(true) : [];
-  const inputs: CheckResult['inputsUsed'] = [PLOT_INPUT, ...ctx.frontages.map((f) => ({ name: `ROW width, edge ${f.input.edgeIndex}`, source: f.input.rowWidthSource }))];
+  const inputs: CheckResult['inputsUsed'] = [PLOT_INPUT, ...ctx.frontages.map((f) => ({ name: `ROW width, edge ${f.input.edgeIndex + 1}`, source: f.input.rowWidthSource }))];
   const status = checkStatus({ metInWorstCase: worst.length === 0, metInBestCase: bestP.length === 0, decidable: true, ruleConfidence: 'VERIFIED_PRIMARY', inputSources: inputs.map((i) => i.source) });
   const reasons = worst.length ? worst.slice(0, 8) : [];
   if (ctx.rulesDisabled.length) reasons.push(`Checked against enabled rules only (off: ${ctx.rulesDisabled.join(', ')}).`);

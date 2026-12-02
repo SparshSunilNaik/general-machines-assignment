@@ -102,7 +102,7 @@ export function buildRules(
           pub
             .map(
               (f) =>
-                `Edge ${f.input.edgeIndex} (${f.input.roadName}): W ${wTxt(f)} (${src(f)}) → ${f2(f.setback.setbackM)} m from the ROW edge${f.input.rowWidthM.min !== f.input.rowWidthM.max ? ` (worst case at W ${f2(f.setback.atWidthM)} m)` : ''}`,
+                `Edge ${f.input.edgeIndex + 1} (${f.input.roadName}): W ${wTxt(f)} (${src(f)}) → ${f2(f.setback.setbackM)} m from the ROW edge${f.input.rowWidthM.min !== f.input.rowWidthM.max ? ` (worst case at W ${f2(f.setback.atWidthM)} m)` : ''}`,
             )
             .join('; '),
     ...(pub.length ? { numeric: { value: maxSet, unit: 'm' } } : {}),
@@ -132,7 +132,7 @@ export function buildRules(
           planes
             .map((f) => {
               const w = f.input.rowWidthM.min;
-              return `Edge ${f.input.edgeIndex}: height ≤ 2 × (distance + ${f2(w)} m ROW, worst case); clear of the plane up to ${f2(2 * w)} m, e.g. at ${ex} m keep ${f2(Math.max(0, ex / 2 - w))} m back`;
+              return `Edge ${f.input.edgeIndex + 1}: height ≤ 2 × (distance + ${f2(w)} m ROW, worst case); clear of the plane up to ${f2(2 * w)} m, e.g. at ${ex} m keep ${f2(Math.max(0, ex / 2 - w))} m back`;
             })
             .join('; '),
     appliesTo: 'both',
@@ -216,7 +216,7 @@ export function buildRules(
     group: 'access',
     title: 'High-rise road access (route test)',
     valueText: best
-      ? `Frontage ≥ 12 m on a public road with ROW ≥ ${accessRowRequiredM(0)} m (≥ 18 m above 30,000 m²), continuing to another such road; this plot: edge ${best.input.edgeIndex} ${best.edge.lengthM.toFixed(1)} m, ROW ${wTxt(best)} (${src(best)})${best.input.connector ? `, connector ${best.input.connector.name}` : ', no connector entered'}`
+      ? `Frontage ≥ 12 m on a public road with ROW ≥ ${accessRowRequiredM(0)} m (≥ 18 m above 30,000 m²), continuing to another such road; this plot: edge ${best.input.edgeIndex + 1} ${best.edge.lengthM.toFixed(1)} m, ROW ${wTxt(best)} (${src(best)})${best.input.connector ? `, connector ${best.input.connector.name}` : ', no connector entered'}`
       : 'No public-road frontage: high-rise access cannot be met',
     appliesTo: ['high_rise'],
     citations: cite('mr33_cl2_access', 'mr33_cl2_corridor'),

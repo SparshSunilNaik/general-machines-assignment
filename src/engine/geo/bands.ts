@@ -73,16 +73,25 @@ export function capsule(a: Pt, b: Pt, s: number, mode: ArcMode = 'circumscribed'
   return [pts];
 }
 
-/** Rectangle of half-width s around segment ab (no caps). CCW. */
-export function edgeRect(a: Pt, b: Pt, s: number): Ring {
-  const { n } = unit(a, b);
+/**
+ * Rectangle of half-width s around segment ab, optionally extended by `ext` beyond both ends
+ * (a tiny extension keeps band boundaries off the plot's own vertices, which polyclip handles
+ * badly; it only ever over-covers, by at most √(s² + ext²) − s). CCW.
+ */
+export function edgeRect(a: Pt, b: Pt, s: number, ext = 0): Ring {
+  const { n, u } = unit(a, b);
+  const A: Pt = [a[0] - ext * u[0], a[1] - ext * u[1]];
+  const B: Pt = [b[0] + ext * u[0], b[1] + ext * u[1]];
   return [
-    [a[0] - s * n[0], a[1] - s * n[1]],
-    [b[0] - s * n[0], b[1] - s * n[1]],
-    [b[0] + s * n[0], b[1] + s * n[1]],
-    [a[0] + s * n[0], a[1] + s * n[1]],
+    [A[0] - s * n[0], A[1] - s * n[1]],
+    [B[0] - s * n[0], B[1] - s * n[1]],
+    [B[0] + s * n[0], B[1] + s * n[1]],
+    [A[0] + s * n[0], A[1] + s * n[1]],
   ];
 }
+
+/** End extension used for plot-edge band rectangles (1 mm, never more than the band itself). */
+const BAND_END_EXT_M = 1e-3;
 
 /**
  * Strip of half-width s around the LINE through ab, extended by `ext` beyond both ends. Used for the
@@ -116,7 +125,7 @@ export function edgeBands(ring: Ring, dists: number[], mode: ArcMode = 'circumsc
   const parts: Poly[] = [];
   for (let i = 0; i < n; i++) {
     const s = dists[i] ?? 0;
-    if (s > 0) parts.push([edgeRect(ring[i]!, ring[(i + 1) % n]!, s)]);
+    if (s > 0) parts.push([edgeRect(ring[i]!, ring[(i + 1) % n]!, s, Math.min(s, BAND_END_EXT_M))]);
   }
   for (let i = 0; i < n; i++) {
     const sPrev = dists[(i + n - 1) % n] ?? 0;
@@ -150,7 +159,7 @@ export function uniformBands(mp: MPoly, s: number, mode: ArcMode = 'circumscribe
   for (const poly of mp) {
     for (const ring of poly) {
       const n = ring.length;
-      for (let i = 0; i < n; i++) parts.push([edgeRect(ring[i]!, ring[(i + 1) % n]!, s)]);
+      for (let i = 0; i < n; i++) parts.push([edgeRect(ring[i]!, ring[(i + 1) % n]!, s, Math.min(s, BAND_END_EXT_M))]);
       for (let i = 0; i < n; i++) parts.push([disk(ring[i]!, s, mode)]);
     }
   }
