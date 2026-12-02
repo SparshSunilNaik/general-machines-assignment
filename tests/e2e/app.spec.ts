@@ -147,7 +147,7 @@ test.describe('feasibility app — real browser', () => {
     expect(errs.errors, errs.errors.join('\n')).toEqual([]);
   });
 
-  test('surveyed ROW resolves the UNRESOLVED access check', async ({ page }, info) => {
+  test('surveyed ROW + verified route resolves the UNRESOLVED access check (survey alone does not)', async ({ page }, info) => {
     const errs = collectErrors(page);
     await openApp(page);
     // The demo plot's ROW comes from BMA GIS (indicative ±1.5 m ⇒ 9.5–12.5 m straddles 10 m ⇒ UNRESOLVED).
@@ -161,8 +161,18 @@ test.describe('feasibility app — real browser', () => {
     expect(accessBefore.some((r) => r.status === 'UNRESOLVED'), JSON.stringify(accessBefore)).toBe(true);
     await shot(page, info, '06-row-gis');
 
-    const prev = await resultSignature(page);
+    let prev = await resultSignature(page);
     await setSurveyedRow(page, 11);
+    await waitForResultChange(page, prev);
+    await waitForSettled(page);
+    // Honesty rule (MR33 ข้อ 2 as amended by MR50): a survey at the plot does not prove the ROW along the
+    // whole route to the connector, so access must stay UNRESOLVED until the route is verified too.
+    rows = await checkRows(page);
+    const accessMid = rows.filter((r) => /access/i.test(r.id));
+    expect(accessMid.some((r) => r.status === 'UNRESOLVED'), JSON.stringify(accessMid)).toBe(true);
+
+    prev = await resultSignature(page);
+    await page.getByTestId('route-verified').first().check();
     await waitForResultChange(page, prev);
     await waitForSettled(page);
     rows = await checkRows(page);
