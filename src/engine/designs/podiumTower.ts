@@ -7,10 +7,9 @@
  */
 import type { MPoly, Pt } from '../geo/types';
 import { convexHull } from '../geo/hull';
-import { dropSlivers, mpolyArea, mpolyPerimeter } from '../geo/polygon';
-import { intersection } from '../geo/clip';
+import { mpolyArea, mpolyPerimeter } from '../geo/polygon';
 import { inscribedRectCandidates, refineRect, type InscribedRect } from '../geo/inscribedRect';
-import { DESIGN_INSET_M, type EnvelopeModel } from '../envelope';
+import type { EnvelopeModel } from '../envelope';
 import { HIGH_RISE_DISTANCE_M, MR33_FAR_CAP, TOL, openSpaceRates } from '../rules/buildingControl';
 import { TOWER_MIN_STOREY_SHARE, TOWER_MIN_WIDTH_M } from '../rules/defaults';
 import {

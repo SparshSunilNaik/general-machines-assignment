@@ -68,3 +68,22 @@ export function subtractStripsFast(mp: MPoly, strips: [Pt, Pt, number][], stripP
   }
   return dropSlivers(pieces.map((r) => [r]));
 }
+
+/** Erode every convex CCW polygon by d (intersection of its edge half-planes shifted inward by d). */
+export function erodeConvexSet(mp: MPoly, d: number): MPoly {
+  const out: MPoly = [];
+  for (const poly of mp) {
+    const ring = poly[0]!;
+    let r: Ring = ring;
+    for (const [o, n] of convexRingHalfPlanes(ring)) {
+      const len = Math.hypot(n[0], n[1]);
+      if (len === 0) continue;
+      const u: Pt = [n[0] / len, n[1] / len];
+      r = clipRingHalfPlane(r, [o[0] + d * u[0], o[1] + d * u[1]], u);
+      if (r.length < 3) break;
+    }
+    const c = r.length >= 3 ? clean(r) : null;
+    if (c) out.push([c]);
+  }
+  return dropSlivers(out);
+}

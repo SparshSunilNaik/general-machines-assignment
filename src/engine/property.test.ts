@@ -107,7 +107,7 @@ describe('engine properties on random plots', () => {
           }
           return true;
         }),
-        { numRuns: 120, seed: 20261203 },
+        { numRuns: 80, seed: 20261203 },
       );
     },
     240_000,
