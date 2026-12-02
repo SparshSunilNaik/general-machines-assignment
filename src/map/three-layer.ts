@@ -73,6 +73,17 @@ export class MassingLayer implements CustomLayerInterface {
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     }),
+    // Storey caps are fainter than walls: stacked caps would otherwise read as a solid block.
+    envCap: new THREE.MeshBasicMaterial({
+      color: ENVELOPE_COLOUR,
+      transparent: true,
+      opacity: 0.06,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    }),
     envEdge: new THREE.LineBasicMaterial({ color: ENVELOPE_EDGE, transparent: true, opacity: 0.75, depthWrite: false }),
     designEdge: new THREE.LineBasicMaterial({ color: '#1F2937', transparent: true, opacity: 0.45 }),
     basementEdge: new THREE.LineDashedMaterial({ color: '#374151', dashSize: 1.2, gapSize: 0.8, transparent: true, opacity: 0.5 }),
@@ -122,6 +133,7 @@ export class MassingLayer implements CustomLayerInterface {
     this.envelopeGroup.clear();
     this.designGroup.clear();
     this.mats.envFill.dispose();
+    this.mats.envCap.dispose();
     this.mats.envEdge.dispose();
     this.mats.designEdge.dispose();
     this.mats.basementEdge.dispose();
@@ -264,7 +276,8 @@ export class MassingLayer implements CustomLayerInterface {
       if (!s.geometry.length) continue;
       const g = this.extrude(s.geometry, s.zBottomM, s.zTopM);
       if (!g) continue;
-      const mesh = new THREE.Mesh(g, this.mats.envFill);
+      // ExtrudeGeometry groups: 0 = caps, 1 = side walls.
+      const mesh = new THREE.Mesh(g, [this.mats.envCap, this.mats.envFill]);
       mesh.renderOrder = 2;
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), this.mats.envEdge);
       edges.renderOrder = 3;

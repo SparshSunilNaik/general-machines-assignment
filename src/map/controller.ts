@@ -891,7 +891,7 @@ export class SiteMapController {
         if (!base.length) break;
         const h = env?.maxHeightM ?? Math.max(0, ...(env?.storeys.map((s) => s.zTopM) ?? [0]));
         // A tall envelope needs a wider frame: pad the footprint by ~0.7 × height.
-        fit(this.paddedPts(base, Math.max(20, h * 0.7)), 60, bearing);
+        fit(this.paddedPts(base, Math.max(20, h * 0.6)), 50, bearing);
         break;
       }
     }
