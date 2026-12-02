@@ -34,6 +34,7 @@ Date of all legal checks: **2 December 2026**.
 | D25 | **MR33 access is checked as a route.** It needs (a) a frontage of ≥ 12 m on a public road with ROW ≥ 10 m (or ≥ 18 m), (b) a connector to another public road meeting the same width, with the minimum ROW along the way, and (c) a ≥ 12 m clear strip from the frontage to the building. The connector comes from BMA `ROAD_START`/`ROAD_END` and the listed ROW of that road. Continuity is only as good as the road's width source. | MR50 ข้อ 5 text. | — |
 | D26 | **The MR33 fire road is modelled as a paved ring inside the 6 m band.** Its area is subtracted from the area available for permeable planting. | MR50 ข้อ 6 says "around the building" and requires a paved surface; the permeable requirement comes from the plan's zone clause. The two compete, and the tool shows that. | — |
 | D27 | **Open-air surface parking counts as open space (MR50 ข้อ 4), but not as permeable area** unless the user marks it as permeable paving. | Statutory definition. | — |
+| D28 | **Surveying the frontage width does not verify the access route.** The minimum ROW along the route from the plot to the connector road keeps its own source and becomes verified only when the user separately confirms the route (`route-verified`). | MR33 ข้อ 2 (as amended by MR50) requires the road to stay at that width "continuously until it joins" another qualifying road. A measurement at the plot says nothing about the rest of the soi. Caught during integration: the UI had linked the two. | — |
 
 ## Engineering trade-offs (stack)
 
