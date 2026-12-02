@@ -4,6 +4,8 @@ Public repository for the General Machines generalist engineering assessment.
 
 ## Status
 
+**Live:** https://general-machines-assignment-tau.vercel.app/ (auto-deploys from `main`)
+
 **Research and planning complete (2 Dec 2026). Implementation next.**
 
 The task: a browser tool that, given a plot drawn on a map in Bangkok, its road and a building type, shows the rules that apply, the space the building may fill (in 3D, on the real site), and at least two concept designs, each with a pass/fail checklist. Scope: one zone, **ย.10** (high-density residential) of the Bangkok Comprehensive Plan B.E. 2556.
