@@ -207,7 +207,7 @@ export function allChecks(r: EngineResult): CheckResult[] {
 
 /** Numbers appearing in a string, e.g. "W/10 = 1.10 m" → [10, 1.1]. Handles thousands separators. */
 export function numbersIn(text: string): number[] {
-  return [...text.replace(/(\d),(?=\d{3})/g, '$1').matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  return [...text.replace(/(\d),(?=\d{3})/g, '$1').matchAll(/(?<![\d.])-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
 }
 
 export function approx(a: number, b: number, tol: number): boolean {

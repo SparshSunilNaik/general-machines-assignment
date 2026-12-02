@@ -22,7 +22,8 @@ const SQUARE = rectRing(100.563, 13.728, 60, 60);
 const FRONT_LEN = edgeLengthM(SQUARE, RECT_WEST_EDGE);
 
 function setbackRule(r: EngineResult): RuleDisplay {
-  const rule = r.rules.find((x) => /road_setback|setback/i.test(x.id) && x.group === 'envelope');
+  const rule =
+    r.rules.find((x) => /road_?setback/i.test(x.id)) ?? r.rules.find((x) => /setback/i.test(x.id) && !/water/i.test(x.id) && x.group === 'envelope');
   expect(rule, `no road-setback rule in rules panel (ids: ${r.rules.map((x) => x.id).join(', ')})`).toBeDefined();
   return rule!;
 }

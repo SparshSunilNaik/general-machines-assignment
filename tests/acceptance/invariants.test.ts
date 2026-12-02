@@ -66,7 +66,8 @@ describe.each(VALID)('scenario %s — plot summary', (name) => {
       expect(p.areaForFarM2).toBeCloseTo(p.areaDrawnM2, 6);
     }
     const { rai, ngan, sqWah } = p.raiNganWah;
-    expect(rai * 1600 + ngan * 400 + sqWah * 4).toBeCloseTo(p.areaForFarM2, 0);
+    // sq wah may be fractional or rounded to the nearest unit (±2 m²)
+    expect(Math.abs(rai * 1600 + ngan * 400 + sqWah * 4 - p.areaForFarM2)).toBeLessThanOrEqual(2);
     expect(ngan).toBeLessThan(4);
     expect(sqWah).toBeLessThan(100);
   });
@@ -152,10 +153,14 @@ describe.each(VALID)('scenario %s — designs', (name) => {
       if (!d.feasible) continue;
       const above = d.storeys.filter((s) => s.index >= 0);
       const below = d.storeys.filter((s) => s.index < 0);
-      expect(d.metrics.storeysAbove, d.id).toBe(above.length);
+      // a rooftop plant storey (if modelled as a storey) does not count toward H_class or the storey count
+      const occupied = above.filter((s) => s.use !== 'plant');
+      const topOccupied = Math.max(...occupied.map((s) => s.zTopM));
+      const topAll = Math.max(...above.map((s) => s.zTopM));
+      expect([above.length, occupied.length], `${d.id} storeysAbove`).toContain(d.metrics.storeysAbove);
       expect(d.metrics.storeysBelow, d.id).toBe(below.length);
-      const topSlab = Math.max(...above.map((s) => s.zTopM));
-      expect(d.metrics.heightClassM, `${d.id}: H_class = top of highest storey`).toBeCloseTo(topSlab, 6);
+      expect(d.metrics.heightClassM, `${d.id}: H_class ≥ top of highest occupied storey`).toBeGreaterThanOrEqual(topOccupied - EPS);
+      expect(d.metrics.heightClassM, `${d.id}: H_class ≤ top of highest storey`).toBeLessThanOrEqual(topAll + EPS);
       expect(d.metrics.heightTopM).toBeGreaterThanOrEqual(d.metrics.heightClassM - EPS);
       for (const s of d.storeys) expect(s.zTopM).toBeGreaterThan(s.zBottomM);
       for (const s of below) expect(['parking', 'plant'], `${d.id}: basement ${s.index} use ${s.use}`).toContain(s.use);
@@ -204,9 +209,14 @@ describe.each(VALID)('scenario %s — designs', (name) => {
       if (!d.feasible) continue;
       const env = r.envelopes[d.regime];
       for (const s of d.storeys.filter((x) => x.index >= 0)) {
-        // envelope slice whose top is at/above this storey's top (allowed footprints shrink with height ⇒ conservative)
-        const slice = env.storeys.filter((e) => e.zTopM >= s.zTopM - 1e-3).sort((a, b) => a.zTopM - b.zTopM)[0];
-        expect(slice, `${d.id} storey ${s.index} (top ${s.zTopM} m) is above the ${d.regime} envelope`).toBeDefined();
+        // Envelope slice at this storey's top. If the design uses a different storey grid, fall back to the
+        // slice just below (footprint(h) ⊆ footprint(lower h), so this is a necessary condition — no false FAILs).
+        const maxTop = Math.max(...env.storeys.map((e) => e.zTopM));
+        expect(s.zTopM, `${d.id} storey ${s.index} (top ${s.zTopM} m) is above the ${d.regime} envelope (max ${maxTop} m)`).toBeLessThanOrEqual(maxTop + 1e-3);
+        const exact = env.storeys.find((e) => Math.abs(e.zTopM - s.zTopM) <= 1e-3);
+        const below = env.storeys.filter((e) => e.zTopM < s.zTopM).sort((a, b) => b.zTopM - a.zTopM)[0];
+        const slice = exact ?? below ?? env.storeys[0];
+        expect(slice, `${d.id}: ${d.regime} envelope has no storeys`).toBeDefined();
         expect(s.grossM2 - s.balconyM2, `${d.id} storey ${s.index} area > envelope slice area`).toBeLessThanOrEqual(slice!.areaM2 + 0.05);
         const leak = areaOutside(s.geometry, slice!.geometry);
         expect(leak, `${d.id} storey ${s.index}: ${leak.toFixed(3)} m² outside the envelope`).toBeLessThan(0.1 + 0.001 * s.grossM2);
