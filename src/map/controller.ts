@@ -59,6 +59,7 @@ setWorkerUrl(maplibreWorkerUrl);
 const DEMO_CENTER: LngLat = [100.5654, 13.7325];
 /** Edges shorter than this get a number-only label. */
 const SHORT_EDGE_M = 8;
+const DEBUG = typeof location !== 'undefined' && /[?&]mapdebug\b/.test(location.search);
 const RULE_IDS: EnvelopeRuleId[] = [
   'road_setback',
   'height_plane_2to1',
@@ -95,6 +96,8 @@ export class SiteMapController {
   private featureId: string | number | null = null;
   private lastEmitted: LngLat[] | null = null;
   private drawing = false;
+  /** The click that closes a polygon also reaches MapLibre's click handler; ignore it. */
+  private finishedAt = 0;
   private ringBeforeDraw: LngLat[] | null = null;
   private emitRaf = 0;
   private lastDrawRequest: number;
@@ -418,7 +421,7 @@ export class SiteMapController {
             coordinatePointWidth: 4,
             coordinatePointOutlineWidth: 2,
           },
-          showCoordinatePoints: true,
+          showCoordinatePoints: false,
         }),
         new TerraDrawSelectMode({
           allowManualDeselection: false,
@@ -454,10 +457,16 @@ export class SiteMapController {
     this.draw = draw;
 
     draw.on('finish', (id, ctx) => {
+      if (DEBUG) console.log('[dbg] finish', id, JSON.stringify(ctx), JSON.stringify(draw.getSnapshotFeature(id)?.geometry));
       if (ctx.mode === 'polygon') {
         this.drawing = false;
+        this.finishedAt = performance.now();
         // Keep exactly one plot feature.
-        const others = draw.getSnapshot().filter((f) => f.id !== id).map((f) => f.id!);
+        // (only other plot polygons — never terra-draw's own guidance/coordinate points)
+        const others = draw
+          .getSnapshot()
+          .filter((f) => f.id !== id && f.geometry.type === 'Polygon' && f.properties.mode === 'polygon')
+          .map((f) => f.id!);
         if (others.length) draw.removeFeatures(others);
         this.featureId = id;
         draw.setMode('select');
@@ -469,6 +478,7 @@ export class SiteMapController {
       }
     });
     draw.on('change', (ids, type, ctx) => {
+      if (DEBUG) console.log('[dbg] change', type, JSON.stringify(ids), JSON.stringify(ctx ?? {}), draw.getMode());
       if (ctx && 'origin' in ctx && ctx.origin === 'api') return; // our own programmatic edits
       if (this.drawing || type !== 'update' || this.featureId === null || !ids.includes(this.featureId)) return;
       this.emitFromDraw(false);
@@ -524,7 +534,13 @@ export class SiteMapController {
     }
     const geometry: GeoJSON.Polygon = { type: 'Polygon', coordinates: [closeRing(ring)] };
     if (this.featureId !== null && draw.hasFeature(this.featureId)) {
-      draw.updateFeatureGeometry(this.featureId, geometry);
+      try {
+        draw.updateFeatureGeometry(this.featureId, geometry);
+      } catch (e) {
+        // terra-draw may be mid-gesture on this feature; the next prop update will reconcile.
+        if (DEBUG) console.log('[dbg] updateFeatureGeometry skipped', String(e));
+        return;
+      }
     } else {
       if (draw.getMode() !== 'select') draw.setMode('select');
       const id = draw.getFeatureId();
@@ -578,7 +594,7 @@ export class SiteMapController {
       });
     }
     map.on('click', (e) => {
-      if (this.drawing) return;
+      if (this.drawing || performance.now() - this.finishedAt < 400) return;
       const layers: string[] = [LYR.edgesHit, LYR.bldMeasured, LYR.bldEstimated, LYR.roadsHit];
       if (this.props.showZoning) layers.push(LYR.zoningFill);
       const present = layers.filter((l) => map.getLayer(l));
@@ -623,7 +639,13 @@ export class SiteMapController {
     const prev = this.props;
     this.props = next;
     if (!this.ready) return;
-    this.apply(prev, next);
+    try {
+      this.apply(prev, next);
+    } catch (e) {
+      // Never take the React tree down because of one bad geometry; report it instead.
+      console.error('[SiteMap] update failed', e);
+      this.props.onStatus?.({ state: 'error', message: `Map update failed: ${String((e as Error)?.message ?? e)}` });
+    }
   }
 
   private applyAll() {
@@ -878,7 +900,7 @@ export class SiteMapController {
         if (!base.length) break;
         const h = env?.maxHeightM ?? Math.max(0, ...(env?.storeys.map((s) => s.zTopM) ?? [0]));
         // A tall envelope needs a wider frame: pad the footprint by ~0.7 × height.
-        fit(this.paddedPts(base, Math.max(20, h * 0.7)), 60, bearing);
+        fit(this.paddedPts(base, Math.max(20, h * 0.6)), 50, bearing);
         break;
       }
     }

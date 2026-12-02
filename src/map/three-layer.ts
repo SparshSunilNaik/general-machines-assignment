@@ -74,6 +74,17 @@ export class MassingLayer implements CustomLayerInterface {
       polygonOffsetFactor: 1,
       polygonOffsetUnits: 1,
     }),
+    // Storey caps are fainter than walls: stacked caps would otherwise read as a solid block.
+    envCap: new THREE.MeshBasicMaterial({
+      color: ENVELOPE_COLOUR,
+      transparent: true,
+      opacity: 0.06,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 1,
+      polygonOffsetUnits: 1,
+    }),
     envEdge: new THREE.LineBasicMaterial({ color: ENVELOPE_EDGE, transparent: true, opacity: 0.75, depthWrite: false }),
     designEdge: new THREE.LineBasicMaterial({ color: '#1F2937', transparent: true, opacity: 0.45 }),
     basementEdge: new THREE.LineDashedMaterial({ color: '#374151', dashSize: 1.2, gapSize: 0.8, transparent: true, opacity: 0.5 }),
@@ -123,6 +134,7 @@ export class MassingLayer implements CustomLayerInterface {
     this.envelopeGroup.clear();
     this.designGroup.clear();
     this.mats.envFill.dispose();
+    this.mats.envCap.dispose();
     this.mats.envEdge.dispose();
     this.mats.designEdge.dispose();
     this.mats.basementEdge.dispose();
@@ -148,6 +160,7 @@ export class MassingLayer implements CustomLayerInterface {
 
   /** Set the local origin (normally the plot centroid). Rebuilds meshes only if it moved materially. */
   setOrigin(p: LngLat) {
+    if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[1]) > 85) return;
     if (this.origin) {
       const dx = (p[0] - this.origin.lngLat[0]) * 111_320 * Math.cos((p[1] * Math.PI) / 180);
       const dy = (p[1] - this.origin.lngLat[1]) * 110_574;
@@ -181,7 +194,20 @@ export class MassingLayer implements CustomLayerInterface {
     if (this.envelopeGroup.visible === envelope && this.designGroup.visible === design) return;
     this.envelopeGroup.visible = envelope;
     this.designGroup.visible = design;
+    this.updateGhost();
     this.map?.triggerRepaint();
+  }
+
+  /**
+   * With a design on screen the envelope becomes a ghost (thin edges, near-clear faces, drawn after the
+   * opaque massing) so it frames the design instead of hiding it; otherwise it keeps its full read.
+   */
+  private updateGhost() {
+    const ghost = this.designGroup.visible && this.designGroup.children.length > 0;
+    const m = this.mats;
+    m.envFill.opacity = ghost ? 0.06 : 0.16;
+    m.envCap.opacity = ghost ? 0.03 : 0.06;
+    m.envEdge.opacity = ghost ? 0.5 : 0.75;
   }
 
   /** Heavy rebuilds are coalesced to one per animation frame. */
@@ -212,6 +238,7 @@ export class MassingLayer implements CustomLayerInterface {
       this.designDirty = false;
       this.buildDesign();
     }
+    this.updateGhost();
     this.map?.triggerRepaint();
   }
 
@@ -264,7 +291,8 @@ export class MassingLayer implements CustomLayerInterface {
       if (!s.geometry.length) continue;
       const g = this.extrude(s.geometry, s.zBottomM, s.zTopM);
       if (!g) continue;
-      const mesh = new THREE.Mesh(g, this.mats.envFill);
+      // ExtrudeGeometry groups: 0 = caps, 1 = side walls.
+      const mesh = new THREE.Mesh(g, [this.mats.envCap, this.mats.envFill]);
       mesh.renderOrder = 2;
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), this.mats.envEdge);
       edges.renderOrder = 3;
@@ -292,7 +320,11 @@ export class MassingLayer implements CustomLayerInterface {
       }
       const mesh = new THREE.Mesh(g, this.mats.design.get(s.use) ?? this.mats.design.get('residential')!);
       const edges = new THREE.LineSegments(new THREE.EdgesGeometry(g, 25), this.mats.designEdge);
-      mesh.name = edges.name = `design-storey-${s.index}`;
+      // Several records may share one storey (e.g. rear parking + front residential): each is its own
+      // non-overlapping extrusion, and its outline draws the seam between them.
+      mesh.renderOrder = 0;
+      edges.renderOrder = 1;
+      mesh.name = edges.name = `design-storey-${s.index}-${s.use}`;
       this.designGroup.add(mesh, edges);
     }
   }

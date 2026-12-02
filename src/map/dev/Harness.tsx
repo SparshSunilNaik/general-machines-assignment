@@ -66,6 +66,7 @@ function Harness() {
         <SiteMap
           plot={plot}
           onPlotChange={(r) => {
+            (window as unknown as { __lastRing?: LngLat[] }).__lastRing = r;
             setPlot(r);
             setEdits((n) => n + 1);
           }}

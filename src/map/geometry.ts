@@ -70,7 +70,10 @@ export function ringCentroid(ring: LngLat[]): LngLat {
     cx += (px + qx) * c;
     cy += (py + qy) * c;
   }
-  if (Math.abs(a) < 1e-18) {
+  // Degenerate or self-cancelling rings (e.g. a bow-tie) have ~zero signed area: use the vertex mean.
+  const b = boundsOf(r);
+  const bboxArea = b ? (b[1][0] - b[0][0]) * (b[1][1] - b[0][1]) : 0;
+  if (Math.abs(a) / 2 < Math.max(1e-18, bboxArea * 0.05)) {
     const s = r.reduce((acc, p) => [acc[0] + p[0], acc[1] + p[1]], [0, 0]);
     return [s[0] / r.length, s[1] / r.length];
   }
