@@ -70,8 +70,9 @@ function rect(cx: number, cy: number, w: number, h: number): XY[] {
 }
 
 /** Dev envelope: frontage edge steps back with a 2:1-like plane on an 11 m road; others 2 m (6 m above 23 m). */
-export function fakeEnvelope(plotIn: LngLat[], frontage: number[], roadW = 11, regime: 'low_rise' | 'high_rise' = 'high_rise'): Envelope {
+export function fakeEnvelope(plotIn: LngLat[], frontageIn: number[], roadW = 11, regime: 'low_rise' | 'high_rise' = 'high_rise'): Envelope {
   const plot = openRing(plotIn);
+  const frontage = frontageIn.filter((e) => e < plot.length);
   const o = ringCentroid(plot);
   const xy = toXY(plot, o);
   const ccw = signedAreaM2(plot) >= 0;

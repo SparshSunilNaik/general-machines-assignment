@@ -147,6 +147,7 @@ export class MassingLayer implements CustomLayerInterface {
 
   /** Set the local origin (normally the plot centroid). Rebuilds meshes only if it moved materially. */
   setOrigin(p: LngLat) {
+    if (!Number.isFinite(p[0]) || !Number.isFinite(p[1]) || Math.abs(p[1]) > 85) return;
     if (this.origin) {
       const dx = (p[0] - this.origin.lngLat[0]) * 111_320 * Math.cos((p[1] * Math.PI) / 180);
       const dy = (p[1] - this.origin.lngLat[1]) * 110_574;

@@ -13,9 +13,12 @@ const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, dev
 page.on('console', (m) => {
   if (m.type() === 'error' || m.type() === 'warning') console.log(`[console.${m.type()}]`, m.text().slice(0, 300));
 });
-page.on('pageerror', (e) => console.log('[pageerror]', e.message));
+page.on('pageerror', (e) => console.log('[pageerror]', e.message, (e.stack ?? '').split('\n').slice(1, 6).join(' | ')));
 
 for (const [i, q] of queries.entries()) {
+  await page.unrouteAll();
+  // "offline" in the query: block the basemap provider to exercise the built-in fallback style
+  if (q.includes('offline')) await page.route(/openfreemap\.org|arcgisonline\.com/, (r) => r.abort());
   const url = `${base}/src/map/dev/harness.html${q ? '?' + q.split('#')[0] : ''}`;
   await page.goto(url);
   await page.waitForFunction(() => /ready|error/.test(document.querySelector('[data-testid=status]')?.textContent ?? ''), null, { timeout: 30_000 }).catch(() => console.log('status timeout'));

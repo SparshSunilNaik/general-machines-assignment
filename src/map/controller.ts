@@ -95,6 +95,8 @@ export class SiteMapController {
   private featureId: string | number | null = null;
   private lastEmitted: LngLat[] | null = null;
   private drawing = false;
+  /** The click that closes a polygon also reaches MapLibre's click handler; ignore it. */
+  private finishedAt = 0;
   private ringBeforeDraw: LngLat[] | null = null;
   private emitRaf = 0;
   private lastDrawRequest: number;
@@ -418,7 +420,7 @@ export class SiteMapController {
             coordinatePointWidth: 4,
             coordinatePointOutlineWidth: 2,
           },
-          showCoordinatePoints: true,
+          showCoordinatePoints: false,
         }),
         new TerraDrawSelectMode({
           allowManualDeselection: false,
@@ -456,8 +458,13 @@ export class SiteMapController {
     draw.on('finish', (id, ctx) => {
       if (ctx.mode === 'polygon') {
         this.drawing = false;
+        this.finishedAt = performance.now();
         // Keep exactly one plot feature.
-        const others = draw.getSnapshot().filter((f) => f.id !== id).map((f) => f.id!);
+        // (only other plot polygons — never terra-draw's own guidance/coordinate points)
+        const others = draw
+          .getSnapshot()
+          .filter((f) => f.id !== id && f.geometry.type === 'Polygon' && f.properties.mode === 'polygon')
+          .map((f) => f.id!);
         if (others.length) draw.removeFeatures(others);
         this.featureId = id;
         draw.setMode('select');
@@ -578,7 +585,7 @@ export class SiteMapController {
       });
     }
     map.on('click', (e) => {
-      if (this.drawing) return;
+      if (this.drawing || performance.now() - this.finishedAt < 400) return;
       const layers: string[] = [LYR.edgesHit, LYR.bldMeasured, LYR.bldEstimated, LYR.roadsHit];
       if (this.props.showZoning) layers.push(LYR.zoningFill);
       const present = layers.filter((l) => map.getLayer(l));
@@ -623,7 +630,13 @@ export class SiteMapController {
     const prev = this.props;
     this.props = next;
     if (!this.ready) return;
-    this.apply(prev, next);
+    try {
+      this.apply(prev, next);
+    } catch (e) {
+      // Never take the React tree down because of one bad geometry; report it instead.
+      console.error('[SiteMap] update failed', e);
+      this.props.onStatus?.({ state: 'error', message: `Map update failed: ${String((e as Error)?.message ?? e)}` });
+    }
   }
 
   private applyAll() {
