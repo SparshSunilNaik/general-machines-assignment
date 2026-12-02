@@ -75,7 +75,7 @@ npm run bake         # re-fetch BMA/OSM data into public/data (optional)
 |---|---|---|
 | Vitest: engine unit and property tests (`src/engine/**/*.test.ts`) | Geometry primitives, golden Soi 22 values, thresholds (22.99 vs 23.00 m, 9,999.99 vs 10,000 m², 30,000 vs 30,000.01 m², roads at 9.99/10/20/20.01 m), fast-check on star, L and U plots | 545 / 545 with the suite below |
 | Vitest: black-box acceptance (`tests/acceptance`) | An independent oracle (its own projection and clipping) for containment and area conservation; invariants across 16 scenarios; validation (bow-tie, slivers, 1 m² plot); the honesty property "unverified input ⇒ no PASS"; zone-straddling plots; a point-in-polygon containment check with no clipping | (included above) |
-| Playwright e2e (`tests/e2e`, real Chromium) | Draw and edit a concave plot, building-type switch, survey plus route verification, bow-tie error, 30 rapid edits leave no stale result, rule toggles, 390 px layout | 11 / 11 |
+| Playwright e2e (`tests/e2e`, real Chromium) | Draw and edit a concave plot, building-type switch, survey plus route verification, bow-tie error, 30 rapid edits leave no stale result, rule toggles, 390 px layout; the `/submission` page (200, seven parts in order, no contact data, print layout) | 14 / 14 |
 | Playwright perf (`tests/perf`) | Recompute round trip (p95 < 100 ms) and drag frame rate (60 fps on an Apple M4 GPU) | 2 / 2 |
 
 ## Known limitations
