@@ -1,12 +1,13 @@
 import { useMemo } from 'react';
 import type { DesignParams, EnvelopeRuleId } from '../../contracts/engine';
 import { IconAlert, IconChevron, IconPencil, IconReset, IconRoad, IconX } from '../components/icons';
-import { Banner, InfoTip, NumberField, Section, Segmented, SourceTag, Switch, TextField } from '../components/ui';
-import { area, dist, far, fromRaiNganWah, num0, pct, rnw } from '../lib/format';
+import { Banner, InfoTip, NumberField, Section, SelectField, SourceTag, Switch, TextField } from '../components/ui';
+import { area, dist, far, fromRaiNganWah, interval, num0, pct, rnw } from '../lib/format';
 import { measureRing } from '../lib/geo';
-import { BUILDING_TYPES, ENVELOPE_RULES, ENVELOPE_RULE_ORDER } from '../lib/labels';
+import { BUILDING_TYPES, ENVELOPE_RULES, ENVELOPE_RULE_ORDER, ROW_SOURCES, SOURCE_LABEL } from '../lib/labels';
+import type { InputSource } from '../../contracts/engine';
 import { RULE_COLOURS } from '../lib/ruleColours';
-import { defaultDesignParams, deedAreaM2, useApp, type FrontageDraft } from '../store';
+import { continuityDraft, defaultDesignParams, deedAreaM2, useApp, widthToInterval, type FrontageDraft } from '../store';
 import { WidthEditor } from './WidthEditor';
 
 const NO_ISSUES: never[] = [];
@@ -299,7 +300,9 @@ function ConnectorEditor({ f }: { f: FrontageDraft }) {
                     name: '',
                     row: { mode: 'single', value: null, min: null, max: null, source: 'official_list' },
                     continuitySameAsFrontage: true,
-                    continuity: { ...f.row },
+                    continuitySource: f.row.source === 'user_survey' ? 'default' : f.row.source,
+                    routeVerified: false,
+                    continuity: { ...f.row, source: f.row.source === 'user_survey' ? 'default' : f.row.source },
                   }
                 : null,
             })
@@ -320,12 +323,43 @@ function ConnectorEditor({ f }: { f: FrontageDraft }) {
           </div>
           <Switch
             checked={c.continuitySameAsFrontage}
-            onChange={(on) => update(f.edgeIndex, { connector: { ...c, continuitySameAsFrontage: on, continuity: on ? c.continuity : { ...f.row } } })}
-            label="Same as the frontage ROW"
+            onChange={(on) =>
+              update(f.edgeIndex, { connector: { ...c, continuitySameAsFrontage: on, continuity: on ? c.continuity : { ...f.row, source: c.continuitySource } } })
+            }
+            label="Same width as the frontage ROW"
           />
-          {!c.continuitySameAsFrontage && (
+          {c.continuitySameAsFrontage ? (
+            <SelectField<InputSource>
+              label="Source for the route width"
+              value={c.continuitySource}
+              onChange={(continuitySource) => update(f.edgeIndex, { connector: { ...c, continuitySource } })}
+              options={[
+                ...ROW_SOURCES.filter((s) => s.id !== 'user_survey').map((s) => ({ id: s.id, label: s.label })),
+                { id: 'default' as InputSource, label: 'Unknown' },
+              ]}
+            />
+          ) : (
             <WidthEditor label="Narrowest ROW" draft={c.continuity} onChange={(continuity) => update(f.edgeIndex, { connector: { ...c, continuity } })} />
           )}
+          {(() => {
+            const cd = continuityDraft(f);
+            const iv = cd ? widthToInterval(cd) : null;
+            return (
+              <div className="derived">
+                <span>Route evaluated at {c.routeVerified ? '(verified)' : `(${SOURCE_LABEL[cd?.source ?? 'default']})`}</span>
+                <b>{iv?.known ? interval(iv.interval) : `unknown`}</b>
+              </div>
+            );
+          })()}
+          <div className="stack-sm" style={{ gap: 4 }}>
+            <Switch
+              testId="route-verified"
+              checked={c.routeVerified}
+              onChange={(routeVerified) => update(f.edgeIndex, { connector: { ...c, routeVerified } })}
+              label={`Route to ${c.name ? c.name.split(' (')[0] : 'the connector'} verified at ≥ this width (survey/title)`}
+            />
+            <span className="field-hint">A survey at your plot does not prove the width along the whole route (MR33 ข้อ 2).</span>
+          </div>
         </>
       ) : (
         <span className="field-hint">Unknown — the high-rise access check will be unresolved.</span>

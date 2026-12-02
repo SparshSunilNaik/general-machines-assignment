@@ -1470,12 +1470,26 @@ details[open] > summary .chev,
     padding: 6px 10px;
   }
   .map-status {
-    bottom: auto;
-    top: auto;
-    bottom: 56px;
+    max-width: calc(100% - 140px);
+    font-size: var(--fs-micro);
+    padding: 0 10px;
   }
-  .toolbtn .lbl {
+  .toolbtn .lbl,
+  .lbl-long,
+  .toolgroup--camera > svg {
     display: none;
+  }
+  .map-toolbar {
+    top: var(--s-2);
+    left: var(--s-2);
+    right: var(--s-2);
+    gap: 6px;
+  }
+  .toolgroup--camera {
+    margin-left: 0;
+  }
+  .toolbtn {
+    padding: 0 6px;
   }
 }
 

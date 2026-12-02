@@ -78,7 +78,7 @@ export function MapStage() {
         <div className="glass toolgroup">
           <div className="seg" role="group" aria-label="Envelope regime">
             <button type="button" className="seg-btn" aria-pressed={regime === 'low_rise'} onClick={() => setRegime('low_rise')} title="Height to roof deck below 23 m and floor area below 10,000 m²">
-              Low-rise &lt; 23 m
+              Low-rise<span className="lbl-long"> &lt; 23 m</span>
             </button>
             <button type="button" className="seg-btn" aria-pressed={regime === 'high_rise'} onClick={() => setRegime('high_rise')} title="MR33 high-rise rules apply">
               High-rise

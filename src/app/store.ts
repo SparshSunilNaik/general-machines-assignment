@@ -34,9 +34,22 @@ export interface WidthDraft {
 export interface ConnectorDraft {
   name: string;
   row: WidthDraft;
-  /** When true the narrowest ROW en route is the frontage road's own ROW (the route runs along it). */
+  /** When true the narrowest ROW en route takes the frontage ROW's VALUE (the route usually runs along it). */
   continuitySameAsFrontage: boolean;
+  /** Source of the route width when linked. Independent of the frontage source: a survey at the plot does not
+   *  establish the width along the whole route (MR33 ข้อ 2). Never 'user_survey' unless routeVerified. */
+  continuitySource: InputSource;
+  /** User explicitly confirms the route keeps at least this width all the way (survey/title). */
+  routeVerified: boolean;
   continuity: WidthDraft;
+}
+
+/** Route-continuity width draft actually evaluated (value linked or own; source independent). */
+export function continuityDraft(f: FrontageDraft): WidthDraft | null {
+  const c = f.connector;
+  if (!c) return null;
+  const base: WidthDraft = c.continuitySameAsFrontage ? { ...f.row, source: c.continuitySource } : c.continuity;
+  return c.routeVerified ? { ...base, source: 'user_survey' } : base;
 }
 
 export interface FrontageDraft {
@@ -83,7 +96,7 @@ function draftToFrontage(f: FrontageDraft): FrontageInput {
     connector: f.connector
       ? (() => {
           const c = widthToInterval(f.connector.row);
-          const contDraft = f.connector.continuitySameAsFrontage ? f.row : f.connector.continuity;
+          const contDraft = continuityDraft(f)!;
           const k = widthToInterval(contDraft);
           return {
             name: f.connector.name,
@@ -111,6 +124,8 @@ export function demoFrontageDraft(): FrontageDraft {
           name: f.connector.name,
           row: { mode: 'range', value: 31, min: f.connector.rowWidthM.min, max: f.connector.rowWidthM.max, source: f.connector.source },
           continuitySameAsFrontage: true,
+          continuitySource: f.connector.continuousSource,
+          routeVerified: false,
           continuity: { mode: 'single', value: 11, min: 9.5, max: 12.5, source: f.connector.continuousSource },
         }
       : null,
